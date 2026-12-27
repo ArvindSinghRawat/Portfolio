@@ -1,0 +1,42 @@
+---
+title: A queue is a promise, not a buffer
+description: Adding a queue takes a minute. Agreeing what it promises takes longer, and matters more.
+date: 2026-12-27
+tags: [Architecture, Messaging]
+# A sample that shows what a post can contain. Drafts are never published.
+draft: true
+---
+
+import Figure from '../../components/Figure.astro';
+
+Someone draws two boxes, notices that the second is slower than the first, and puts a queue between them. The diagram looks calmer. The system may not be.
+
+A queue does absorb bursts. But the moment you accept a message, you have told the sender something: this will be handled. The design work is in deciding exactly what that sentence means.
+
+<Figure
+  artwork="queueOnVermilion"
+  drawing="Events waiting on a belt in front of a service that is down"
+  caption="The consumer is down. The queue is now keeping its promise, for as long as it has room."
+/>
+
+## Three questions before the queue
+
+**How late is too late?** A receipt can wait a minute. A fraud check cannot. If you have no number, you cannot tell a healthy backlog from an outage.
+
+**What happens on the second delivery?** Most queues can deliver a message more than once. The consumer has to make the repeat harmless.
+
+```java
+// Same event twice, one ledger entry
+void handle(PaymentSettled event) {
+  if (!processed.insertIfAbsent(event.id())) return;
+  ledger.append(event.toEntry());
+}
+```
+
+Both writes belong in one database transaction. Otherwise a crash between them marks the event as done and loses the entry.
+
+**Who looks at what failed?** A dead-letter queue nobody owns is a quiet way to lose data.
+
+> If nobody can say what the queue promises, it is only hiding the problem.
+
+Answer the three questions first, write them next to the diagram, and then draw the queue.

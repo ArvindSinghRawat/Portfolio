@@ -1,0 +1,74 @@
+/** The shape of every content file. A mistake in a file stops the build and names the field. */
+import { z } from 'astro/zod';
+import { ARTWORK_NAMES } from '../iso/artwork';
+
+const text = z.string().trim().min(1);
+const link = z.strictObject({ label: text, url: z.url({ protocol: /^https$/ }) });
+const fact = z.strictObject({ label: text, text });
+
+export const siteSchema = z.strictObject({
+  name: text,
+  role: text,
+  employer: text,
+  location: text,
+  title: text,
+  description: text.max(200),
+  topics: z.array(text).min(1),
+  profiles: z.array(link).min(1),
+});
+
+export const storySchema = z.strictObject({
+  introduction: text,
+  invitation: text,
+  drawing: text,
+  /** One for each stage of the drawing after the first. */
+  steps: z.array(z.strictObject({ title: text, text })).length(4),
+});
+
+export const workSchema = z.strictObject({
+  order: z.int(),
+  title: text,
+  result: z.strictObject({ headline: text, detail: text }),
+  summary: text,
+  artwork: z.enum(ARTWORK_NAMES),
+  drawing: text,
+  tone: z.enum(['light', 'dark', 'blue']),
+  facts: z.array(fact).min(1),
+});
+
+export const aboutSchema = z.strictObject({
+  title: text,
+  portrait: text,
+  paragraphs: z.array(text).min(1),
+  quote: z.strictObject({ published: z.boolean(), text, source: text }).optional(),
+  pathTitle: text,
+  path: z.array(z.strictObject({ year: z.int().min(2000).max(2100), title: text, text })).length(5),
+});
+
+export const skillsSchema = z.strictObject({
+  title: text,
+  groups: z.array(z.strictObject({ label: text, items: z.array(text).min(1) })).min(1),
+  recognitionTitle: text,
+  recognition: z.array(z.strictObject({ title: text, when: text })).min(1),
+});
+
+export const writingSchema = z.strictObject({
+  title: text,
+  description: text,
+  planned: z.array(z.strictObject({ title: text, summary: text.optional() })),
+});
+
+export const contactSchema = z.strictObject({ lines: z.array(text).length(2) });
+
+export const postSchema = z.strictObject({
+  title: text,
+  description: text.max(200),
+  date: z.coerce.date(),
+  tags: z.array(text).default([]),
+  draft: z.boolean().default(false),
+});
+
+export type Site = z.infer<typeof siteSchema>;
+export type Work = z.infer<typeof workSchema>;
+export type Skills = z.infer<typeof skillsSchema>;
+export type Post = z.infer<typeof postSchema>;

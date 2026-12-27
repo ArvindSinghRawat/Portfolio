@@ -1,0 +1,134 @@
+// @vitest-environment happy-dom
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { find } from '../../../src/client/dom';
+import { buildPage, measure, scrollPage, setScreen } from './page';
+
+const startHero = vi.hoisted(() => vi.fn());
+vi.mock('../../../src/client/hero', () => ({ startHero }));
+
+let resized: () => void;
+let frames: Map<number, () => void>;
+let lastFrame: number;
+let fontsReady: () => void;
+let queries: ReturnType<typeof setScreen>;
+let listeners: Record<string, { listener: () => void; options: unknown }>;
+const portrait = () => find<HTMLImageElement>('#portrait').getAttribute('src');
+const switches = () => document.querySelectorAll<HTMLButtonElement>('.version-switch');
+const lineHeight = () => find<SVGElement>('#route').style.height;
+
+async function start(options: { light?: boolean } = {}) {
+  buildPage(options);
+  vi.resetModules();
+  await import('../../../src/client/main');
+  await vi.dynamicImportSettled();
+}
+
+beforeEach(() => {
+  localStorage.clear();
+  startHero.mockClear();
+  frames = new Map();
+  lastFrame = 0;
+  listeners = {};
+  queries = setScreen(1000, 800, true);
+  vi.stubGlobal('addEventListener', (type: string, listener: () => void, options?: unknown) => {
+    listeners[type] = { listener, options };
+  });
+  vi.stubGlobal('requestAnimationFrame', (next: () => void) => (frames.set(++lastFrame, next), lastFrame));
+  vi.stubGlobal('cancelAnimationFrame', (id: number) => frames.delete(id));
+  vi.stubGlobal('ResizeObserver', class {
+    constructor(callback: () => void) {
+      resized = callback;
+    }
+    observe = (element: Element) => expect(element.id).toBe('page');
+  });
+  Object.defineProperty(document, 'fonts', {
+    configurable: true,
+    value: { ready: { then: (callback: () => void) => (fontsReady = callback) } },
+  });
+  Element.prototype.scrollIntoView = vi.fn();
+});
+
+describe('the full site', () => {
+  it('loads the large photo, draws the line and starts the scene once', async () => {
+    await start();
+    expect(portrait()).toBe('large.webp');
+    expect(lineHeight()).toBe('5000px');
+    expect(startHero).toHaveBeenCalledOnce();
+    expect(startHero.mock.calls[0]![0]).toMatchObject({ matches: false });
+  });
+
+  it('follows the scroll without blocking it', async () => {
+    await start();
+    scrollPage(2000);
+    listeners.scroll!.listener();
+    expect(find<SVGElement>('#request').hasAttribute('hidden')).toBe(false);
+    expect(listeners.scroll!.options).toEqual({ passive: true });
+  });
+
+  it('lays out again when the page, the window or the font changes', async () => {
+    await start();
+    for (const change of [() => resized(), () => listeners.resize!.listener()]) {
+      find<SVGElement>('#route').style.height = '';
+      change();
+      change();
+      expect(lineHeight()).toBe('');
+      expect(frames.size).toBe(1);
+      frames.forEach((frame) => frame());
+      frames.clear();
+      expect(lineHeight()).toBe('5000px');
+    }
+    measure('h2 span', { width: 500 });
+    measure('h2', { width: 1000 });
+    fontsReady();
+    expect(find('h2 span').style.fontSize).toBe('199px');
+  });
+
+  it('listens for a change in the motion setting', async () => {
+    await start();
+    const motion = queries.find(({ query }) => query === '(prefers-reduced-motion: reduce)')!;
+    scrollPage(2000);
+    motion.listeners[0]!();
+    expect(find<SVGElement>('#request').hasAttribute('hidden')).toBe(false);
+  });
+});
+
+describe('the light version', () => {
+  it('keeps the small photo and never loads the scene', async () => {
+    await start({ light: true });
+    expect(portrait()).toBe('small.webp');
+    expect(startHero).not.toHaveBeenCalled();
+  });
+
+  it('can be switched on and off, and is remembered', async () => {
+    await start();
+    const caption = find('.caption');
+    caption.style.opacity = '0';
+    caption.classList.add('gone');
+    switches()[0]!.click();
+    expect(document.documentElement.classList.contains('lite')).toBe(true);
+    expect(localStorage.getItem('light-version')).toBe('on');
+    expect(caption.hasAttribute('style')).toBe(false);
+    expect(caption.classList.contains('gone')).toBe(false);
+    expect(switches()[0]!.scrollIntoView).toHaveBeenCalledWith({ block: 'center' });
+
+    switches()[1]!.click();
+    await vi.dynamicImportSettled();
+    expect(localStorage.getItem('light-version')).toBe('off');
+    expect(startHero).toHaveBeenCalledOnce();
+  });
+
+  it('starts the scene when a visitor leaves the light version', async () => {
+    await start({ light: true });
+    switches()[1]!.click();
+    await vi.dynamicImportSettled();
+    expect(startHero).toHaveBeenCalledOnce();
+    expect(portrait()).toBe('large.webp');
+  });
+
+  it('still switches when storage is blocked', async () => {
+    await start();
+    vi.stubGlobal('localStorage', { setItem: () => { throw new Error('blocked'); } });
+    switches()[0]!.click();
+    expect(document.documentElement.classList.contains('lite')).toBe(true);
+  });
+});

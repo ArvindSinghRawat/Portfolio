@@ -1,0 +1,33 @@
+title: Backend engineer first, architect since June 2026
+portrait: Arvind Singh Rawat in a light blazer and dark shirt
+paragraphs:
+  - >-
+    I design microservices, APIs and event-driven systems, mostly in Java and Spring Boot.
+    Before my promotion I led delivery and solution architecture for a strategic account,
+    across four teams.
+  - >-
+    Right now I am exploring large-scale distributed systems, cloud services on AWS and
+    Google Cloud, and generative AI applications.
+# To show a recommendation, add its words and source here once the person who wrote it agrees:
+# quote:
+#   published: true
+#   text: The words of the recommendation.
+#   source: Name, how you worked together. LinkedIn, month and year
+pathTitle: Intern to architect in one company
+# The staircase is drawn for five steps.
+path:
+  - year: 2020
+    title: Intern, then Software Engineer I
+    text: First microservices with Spring Boot.
+  - year: 2021
+    title: Software Engineer II
+    text: REST and GraphQL APIs, Kafka events, Spring Security.
+  - year: 2023
+    title: Software Engineer III
+    text: Led five developers and trained the wider organisation on Java.
+  - year: 2025
+    title: Software Engineer Master
+    text: Solution architecture across four teams.
+  - year: 2026
+    title: Technical Architect
+    text: Since June, in Gurugram.

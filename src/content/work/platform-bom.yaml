@@ -1,0 +1,21 @@
+order: 2
+title: One shared base for every service
+result:
+  headline: One pull request, not 15+
+  detail: To fix a vulnerability across the microservices
+summary: >-
+  Even a one-line security fix used to be repeated in more than 15 microservices. A shared
+  platform BOM now holds the versions in one place, which also ended version conflicts and
+  sped up setting up new services.
+artwork: platform
+drawing: A stack of layers with a shared layer being lowered on top
+tone: blue
+facts:
+  - label: Role
+    text: Software Engineer Master, 2025 to 2026
+  - label: Effect
+    text: Faster CI/CD pipelines and less manual work
+  - label: Alongside
+    text: Mock servers, to streamline development
+  - label: Over
+    text: Each service managing its own versions

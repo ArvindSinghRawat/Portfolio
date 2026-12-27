@@ -1,0 +1,11 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`boxes > adds windows on the right-hand face 1`] = `"<path d="M-5.196 1L-1.732 3L-1.732 -3L-5.196 -5Z" fill="#ffe1d8"/><path d="M-1.732 3L2.598 0.5L2.598 -5.5L-1.732 -3Z" fill="#1b1110"/><path d="M-0.866 -7.5L2.598 -5.5L-1.732 -3L-5.196 -5Z" fill="#fff"/><path d="M-1.299 1.55L0 0.8L0 -2.2L-1.299 -1.45Z" fill="#ff5a36"/>"`;
+
+exports[`boxes > insets the roof 1`] = `"<path d="M-5.196 1L-1.732 3L-1.732 -3L-5.196 -5Z" fill="#ffe1d8"/><path d="M-1.732 3L2.598 0.5L2.598 -5.5L-1.732 -3Z" fill="#1b1110"/><path d="M-0.866 -7.5L2.598 -5.5L-1.732 -3L-5.196 -5Z" fill="#fff"/><path d="M-0.866 -7L1.732 -5.5L-1.732 -3.5L-4.33 -5Z" fill="#ffe1d8"/>"`;
+
+exports[`shadows > moves back as a shape rises 1`] = `"<path d="M3.031 -0.75L6.495 1.25L-0.433 5.25L-3.897 3.25Z" fill="black"/>"`;
+
+exports[`shadows > moves back as a shape rises 2`] = `"<path d="M1.386 -1.4L4.157 0.2L0 2.6L-2.771 1Z" fill="black"/>"`;
+
+exports[`silos > draws a cylinder with two rings 1`] = `"<path d="M-3.315 -5.5V-1.5A2.449 1.414 0 0 0 1.583 -1.5V-5.5Z" fill="#ffe1d8"/><path d="M-0.254 -5.5V-0.131A2.449 1.414 0 0 0 1.583 -1.5V-5.5Z" fill="#1b1110"/><path d="M-3.315 -4.06A2.449 1.414 0 0 0 1.583 -4.06" fill="none" stroke="#ff5a36" stroke-width=".09"/><path d="M-3.315 -2.78A2.449 1.414 0 0 0 1.583 -2.78" fill="none" stroke="#ff5a36" stroke-width=".09"/><ellipse cx="-0.866" cy="-5.5" rx="2.449" ry="1.414" fill="#fff"/>"`;

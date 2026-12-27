@@ -1,0 +1,64 @@
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+html {
+  scroll-padding-top: 64px;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+body {
+  margin: 0;
+  background: var(--red);
+  color: var(--ink);
+  font: 17px/1.55 var(--font);
+  overflow-x: clip;
+}
+h1, h2, h3 {
+  margin: 0;
+  font-stretch: var(--display);
+  font-weight: 800;
+  line-height: 1.03;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+h2 { font-size: clamp(34px, 5vw, 68px); }
+h3 { font-size: clamp(22px, 2.4vw, 32px); line-height: 1.12; }
+p { margin: 0; max-width: 62ch; text-wrap: pretty; }
+a { color: inherit; text-underline-offset: 0.2em; }
+svg text { font-family: var(--font); font-weight: 800; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+
+/* Full-width sections. The travelling request changes colour with data-tone. */
+.band { padding: clamp(56px, 8vw, 120px) var(--edge); }
+.band[data-tone='dark'] { background: var(--ink); color: #fff; }
+.band[data-tone='blue'] { background: var(--blue); color: #fff; }
+.band:is([data-tone='dark'], [data-tone='blue']) :focus-visible { outline-color: #fff; }
+.inner { position: relative; z-index: 2; max-width: 1320px; margin: auto; }
+
+/* Thin drafting lines at the angles of the drawings. */
+.drafting {
+  background-image:
+    repeating-linear-gradient(30deg, #1b11101f 0 1px, transparent 1px 64px),
+    repeating-linear-gradient(150deg, #1b11101f 0 1px, transparent 1px 64px);
+}
+
+/* Giant type. A script sizes every line to fill the width; these sizes are the starting point. */
+.fit {
+  text-transform: uppercase;
+  font-size: 7vw;
+  font-stretch: 62%;
+  font-weight: 900;
+  line-height: 0.8;
+  white-space: nowrap;
+}
+/* The system font is wider and shorter, so its lines need more room between them. */
+.lite .fit { line-height: 0.88; }
+/* Set on the line, because an inherited em value would keep the size of the heading's font. */
+.fit > span { display: block; width: max-content; letter-spacing: -0.01em; }
+
+.lite .only-full, html:not(.lite) .only-lite { display: none; }
+
+/* Skip link, for people who use a keyboard. */
+.skip { position: fixed; left: 12px; top: -80px; z-index: 9; padding: 12px 16px; background: var(--ink); color: #fff; }
+.skip:focus { top: 8px; }

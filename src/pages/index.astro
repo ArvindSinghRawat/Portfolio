@@ -1,0 +1,48 @@
+---
+import About from '../components/About.astro';
+import CaseStudy from '../components/CaseStudy.astro';
+import Contact from '../components/Contact.astro';
+import FitHeading from '../components/FitHeading.astro';
+import PostList from '../components/PostList.astro';
+import Request from '../components/Request.astro';
+import Skills from '../components/Skills.astro';
+import Story from '../components/Story.astro';
+import { load, loadWork } from '../content/load';
+import Base from '../layouts/Base.astro';
+import { homeData } from '../lib/seo/structured-data';
+import { withBase } from '../lib/site/address';
+
+const site = await load('site');
+const writing = await load('writing');
+const work = await loadWork();
+const base = import.meta.env.BASE_URL;
+const home = new URL(base, Astro.site).href;
+const photo = new URL(withBase('arvind.webp', base), Astro.site).href;
+---
+
+<Base title={site.title} description={site.description} type="profile" data={homeData(site, home, photo)}>
+  <div id="page">
+    <Story />
+    <section id="work" class="band drafting" data-tone="light">
+      <div class="inner"><FitHeading level={2} lines={['Selected work']} /></div>
+    </section>
+    {work.map((item, i) => <CaseStudy work={item} flip={i % 2 === 1} />)}
+    <About />
+    <Skills />
+    <section id="writing" class="band" data-tone="light">
+      <div class="inner"><h2>{writing.title}</h2><PostList /></div>
+    </section>
+    <Contact />
+    <Request />
+  </div>
+</Base>
+
+<script>
+  import '../client/main';
+</script>
+
+<style>
+  #page { position: relative; }
+  #work { background-color: #fff; }
+  #writing { background: var(--pink); }
+</style>

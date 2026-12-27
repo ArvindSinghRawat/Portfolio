@@ -1,0 +1,9 @@
+node_modules/
+dist/
+dist-e2e/
+.astro/
+coverage/
+reports/
+.stryker-tmp/
+test-results/
+playwright-report/

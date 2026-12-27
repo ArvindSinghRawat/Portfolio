@@ -1,0 +1,11 @@
+---
+/** A heading whose lines fill the width of the page. */
+interface Props {
+  level: 1 | 2;
+  lines: string[];
+}
+const { level, lines } = Astro.props;
+const Tag = `h${level}` as const;
+---
+
+<Tag class="fit" aria-label={lines.join(' ')}>{lines.map((line) => <><span>{line}</span>{' '}</>)}</Tag>
