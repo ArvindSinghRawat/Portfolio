@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { watchHeavyFiles, sceneReady, scrollPage, visit } from './helpers';
+import { watchRequests, sceneReady, scrollPage, visit } from './helpers';
 
 test('one request travels down the page and arrives', async ({ page }) => {
   const errors = await visit(page);
@@ -38,22 +38,29 @@ test('the light version can be switched on, and stays on', async ({ page }) => {
   await page.getByRole('button', { name: 'Use the light version' }).first().click();
   await expect(page.locator('#scene')).toBeHidden();
   await expect(page.locator('.still').first()).toBeVisible();
-  const heavy = await watchHeavyFiles(page);
+  const requests = watchRequests(page);
   await page.reload({ waitUntil: 'networkidle' });
   await expect(page.locator('html')).toHaveClass(/lite/);
-  expect(await heavy()).toEqual([]);
+  expect(requests.filter((url) => /hero|arvind\.webp/.test(url))).toEqual([]);
+  // Chromium can fetch the font ahead by itself, because the full version used it a moment ago.
+  // So check here that the page does not load it. The next test checks a first visit's requests.
+  expect(await page.evaluate(() => [...document.fonts].map((face) => face.status))).not.toContain('loaded');
   await expect(page.getByText('Scroll to take this monolith apart')).toBeHidden();
   await page.getByRole('button', { name: 'Use the full version' }).first().click();
   await sceneReady(page);
 });
 
-test('a visitor who saves data gets the light version', async ({ page }) => {
+test('a visitor who saves data gets the light version, without the large files', async ({ page }) => {
   await page.addInitScript(() =>
     Object.defineProperty(navigator, 'connection', { value: { saveData: true, effectiveType: '4g' } }),
   );
+  const requests = watchRequests(page);
   await visit(page);
+  await page.waitForLoadState('networkidle');
   await expect(page.locator('html')).toHaveClass(/lite/);
   await expect(page.locator('#scene')).toBeHidden();
+  expect(requests.length).toBeGreaterThan(3);
+  expect(requests.filter((url) => /woff2|hero|arvind\.webp/.test(url))).toEqual([]);
 });
 
 test('screen readers can reach every caption', async ({ page }) => {
