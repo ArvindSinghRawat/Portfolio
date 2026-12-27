@@ -6,7 +6,7 @@ import { clearCaptionStyles, onVersionChange, showPortrait } from './version';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const journey = createJourney(calm);
-let heroStarted = false;
+let hero: 'waiting' | 'started' | 'failed' = 'waiting';
 
 function layOut(): void {
   fitHeadings();
@@ -21,15 +21,20 @@ function showVersion(): void {
 
 async function applyVersion(): Promise<void> {
   showVersion();
-  if (isLight() || heroStarted) return;
-  heroStarted = true;
+  if (isLight() || hero === 'started') return;
+  if (hero === 'failed') {
+    // A browser does not fetch a script again after it failed on this page, so start afresh.
+    location.reload();
+    return;
+  }
+  hero = 'started';
   try {
     const { startHero } = await import('./hero');
     startHero(calm);
   } catch {
     // The animation did not arrive, perhaps because the connection dropped. Show the light
     // version for now. Its switch to the full version tries again.
-    heroStarted = false;
+    hero = 'failed';
     document.documentElement.classList.add('lite');
     showVersion();
   }

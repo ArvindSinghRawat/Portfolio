@@ -104,10 +104,27 @@ describe('when the animation fails to start', () => {
     expect(localStorage.getItem('light-version')).toBeNull();
     expect(lineHeight()).toBe('5000px');
 
+    // Asking for the full version again loads the page afresh.
+    const reload = vi.fn();
+    vi.stubGlobal('location', { reload });
     switches()[0]!.click();
     await vi.dynamicImportSettled();
-    expect(startHero).toHaveBeenCalledTimes(2);
-    expect(document.documentElement.classList.contains('lite')).toBe(false);
+    expect(reload).toHaveBeenCalledOnce();
+    expect(localStorage.getItem('light-version')).toBe('off');
+    expect(startHero).toHaveBeenCalledOnce();
+  });
+
+  it('does not reload when the visitor goes back to the light version', async () => {
+    startHero.mockImplementationOnce(() => {
+      throw new Error('The file did not arrive');
+    });
+    await start();
+    const reload = vi.fn();
+    vi.stubGlobal('location', { reload });
+    document.documentElement.classList.remove('lite');
+    switches()[0]!.click();
+    expect(document.documentElement.classList.contains('lite')).toBe(true);
+    expect(reload).not.toHaveBeenCalled();
   });
 });
 
