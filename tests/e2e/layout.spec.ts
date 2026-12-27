@@ -1,8 +1,10 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
+import { posts } from '../shared/content';
 import { box, overflow, scrollPage, visit } from './helpers';
 
-const PAGES = ['./', 'blog/', 'blog/a-queue-is-a-promise/', 'missing/'];
+// The site is built with drafts here, so every post file has a page.
+const PAGES = ['./', 'blog/', ...posts.map((post) => `blog/${post.id}/`), 'missing/'];
 
 for (const path of PAGES) {
   test(`${path} fits the screen and passes accessibility checks`, async ({ page }) => {

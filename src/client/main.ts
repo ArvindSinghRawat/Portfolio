@@ -13,14 +13,26 @@ function layOut(): void {
   journey.plan();
 }
 
-async function applyVersion(): Promise<void> {
+function showVersion(): void {
   showPortrait();
   clearCaptionStyles();
   layOut();
+}
+
+async function applyVersion(): Promise<void> {
+  showVersion();
   if (isLight() || heroStarted) return;
   heroStarted = true;
-  const { startHero } = await import('./hero');
-  startHero(calm);
+  try {
+    const { startHero } = await import('./hero');
+    startHero(calm);
+  } catch {
+    // The animation did not arrive, perhaps because the connection dropped. Show the light
+    // version for now. Its switch to the full version tries again.
+    heroStarted = false;
+    document.documentElement.classList.add('lite');
+    showVersion();
+  }
 }
 
 let queued = 0;

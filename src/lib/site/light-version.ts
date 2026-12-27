@@ -6,7 +6,8 @@ interface VisitorDevice {
   localStorage: Pick<Storage, 'getItem'>;
   matchMedia: (query: string) => { matches: boolean };
   navigator: { connection?: { saveData?: boolean; effectiveType?: string }; deviceMemory?: number };
-  document: { documentElement: { classList: Pick<DOMTokenList, 'remove'> } };
+  document: { documentElement: { classList: Pick<DOMTokenList, 'add' | 'remove'> } };
+  addEventListener: (type: 'error', listener: (event: { target: unknown }) => void, capture: boolean) => void;
 }
 
 /**
@@ -31,7 +32,17 @@ export function chooseVersion(device: VisitorDevice, storageKey: string): void {
       device.matchMedia('(prefers-reduced-data: reduce)').matches;
   const { classList } = device.document.documentElement;
   classList.remove('no-js');
-  if (!light) classList.remove('lite');
+  if (light) return;
+  classList.remove('lite');
+  // The full version needs its script. If a script fails to load, go back to the light version,
+  // which is complete without one. Its switch is hidden, because nothing would answer it.
+  device.addEventListener(
+    'error',
+    (event) => {
+      if ((event.target as { tagName?: string } | null)?.tagName === 'SCRIPT') classList.add('lite', 'no-js');
+    },
+    true,
+  );
 }
 
 /** The same function as a script for the page head. */

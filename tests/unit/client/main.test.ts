@@ -25,7 +25,7 @@ async function start(options: { light?: boolean } = {}) {
 
 beforeEach(() => {
   localStorage.clear();
-  startHero.mockClear();
+  startHero.mockReset();
   frames = new Map();
   lastFrame = 0;
   listeners = {};
@@ -89,6 +89,25 @@ describe('the full site', () => {
     scrollPage(2000);
     motion.listeners[0]!();
     expect(find<SVGElement>('#request').hasAttribute('hidden')).toBe(false);
+  });
+});
+
+describe('when the animation fails to start', () => {
+  it('shows the light version, and its switch tries again', async () => {
+    startHero.mockImplementationOnce(() => {
+      find('.caption').style.opacity = '0';
+      throw new Error('The file did not arrive');
+    });
+    await start();
+    expect(document.documentElement.classList.contains('lite')).toBe(true);
+    expect(find('.caption').hasAttribute('style')).toBe(false);
+    expect(localStorage.getItem('light-version')).toBeNull();
+    expect(lineHeight()).toBe('5000px');
+
+    switches()[0]!.click();
+    await vi.dynamicImportSettled();
+    expect(startHero).toHaveBeenCalledTimes(2);
+    expect(document.documentElement.classList.contains('lite')).toBe(false);
   });
 });
 

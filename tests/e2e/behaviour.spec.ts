@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+import { posts, story } from '../shared/content';
 import { watchRequests, sceneReady, scrollPage, visit } from './helpers';
 
 test('one request travels down the page and arrives', async ({ page }) => {
@@ -45,7 +46,7 @@ test('the light version can be switched on, and stays on', async ({ page }) => {
   // Chromium can fetch the font ahead by itself, because the full version used it a moment ago.
   // So check here that the page does not load it. The next test checks a first visit's requests.
   expect(await page.evaluate(() => [...document.fonts].map((face) => face.status))).not.toContain('loaded');
-  await expect(page.getByText('Scroll to take this monolith apart')).toBeHidden();
+  await expect(page.getByText(story.invitation)).toBeHidden();
   await page.getByRole('button', { name: 'Use the full version' }).first().click();
   await sceneReady(page);
 });
@@ -65,9 +66,7 @@ test('a visitor who saves data gets the light version, without the large files',
 
 test('screen readers can reach every caption', async ({ page }) => {
   await visit(page);
-  for (const name of ['Find the seams', 'Give each part its own ground', 'Connect only what must talk', 'Then let one fail']) {
-    await expect(page.getByRole('heading', { name })).toHaveCount(1);
-  }
+  await expect(page.locator('#story').getByRole('heading', { level: 2 })).toHaveText(story.steps.map((step) => step.title));
 });
 
 test.describe('with reduced motion', () => {
@@ -90,7 +89,7 @@ test.describe('without JavaScript', () => {
     await expect(page.locator('.still')).toHaveCount(5);
     for (const still of await page.locator('.still').all()) await expect(still).toBeVisible();
     await expect(page.locator('#portrait')).toBeVisible();
-    await expect(page.getByText('Then let one fail')).toBeVisible();
+    for (const caption of await page.locator('.caption h2').all()) await expect(caption).toBeVisible();
     await expect(page.locator('.version-switch').first()).toBeHidden();
   });
 });
@@ -103,11 +102,52 @@ test('the keyboard reaches the content first', async ({ page, hasTouch }) => {
 });
 
 test('a post can be opened and read', async ({ page }) => {
+  const [post] = posts;
+  test.skip(!post, 'There are no posts yet');
   await visit(page, 'blog/');
-  await page.getByRole('link', { name: /A queue is a promise/ }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('A queue is a promise, not a buffer');
-  await expect(page.getByRole('img', { name: /Events waiting/ })).toBeVisible();
-  await expect(page.locator('pre')).toContainText('insertIfAbsent');
+  await page.getByRole('link', { name: post!.title }).first().click();
+  await expect(page).toHaveURL(new RegExp(`/blog/${post!.id}/$`));
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(post!.title);
   await page.getByRole('link', { name: 'All writing', exact: true }).click();
   await expect(page).toHaveURL(/\/blog\/$/);
+});
+
+test('the sample post shows a drawing and highlighted code', async ({ page }) => {
+  const sample = 'a-queue-is-a-promise';
+  test.skip(!posts.some((post) => post.id === sample), 'The sample post has been removed');
+  await visit(page, `blog/${sample}/`);
+  await expect(page.locator('figure svg[role=img]')).toBeVisible();
+  await expect(page.locator('pre span[style]').first()).toBeVisible();
+});
+
+/** Stops one of the page's scripts from arriving, as a dropped connection would. */
+async function block(page: Page, script: RegExp): Promise<() => number> {
+  let blocked = 0;
+  await page.route(script, (route) => {
+    blocked += 1;
+    return route.abort();
+  });
+  return () => blocked;
+}
+
+test('if the animation fails to load, visitors get the light version', async ({ page }) => {
+  const blocked = await block(page, /\/hero\.[^/]*\.js$/);
+  await page.goto('./');
+  await expect(page.locator('html')).toHaveClass(/lite/);
+  expect(blocked()).toBe(1);
+  for (const still of await page.locator('.still').all()) await expect(still).toBeVisible();
+
+  await page.unrouteAll();
+  await page.getByRole('button', { name: 'Use the full version' }).first().click();
+  await sceneReady(page);
+});
+
+test('if the page script fails to load, visitors get the light version', async ({ page }) => {
+  const blocked = await block(page, /astro_type_script[^/]*\.js$/);
+  await page.goto('./');
+  await expect(page.locator('html')).toHaveClass(/lite/);
+  expect(blocked()).toBe(1);
+  for (const still of await page.locator('.still').all()) await expect(still).toBeVisible();
+  for (const caption of await page.locator('.caption h2').all()) await expect(caption).toBeVisible();
+  await expect(page.locator('.version-switch').first()).toBeHidden();
 });
