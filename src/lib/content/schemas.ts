@@ -69,6 +69,10 @@ export const postSchema = z.strictObject({
 });
 
 export type Site = z.infer<typeof siteSchema>;
+export type Story = z.infer<typeof storySchema>;
+export type About = z.infer<typeof aboutSchema>;
+export type Writing = z.infer<typeof writingSchema>;
+export type Contact = z.infer<typeof contactSchema>;
 export type Work = z.infer<typeof workSchema>;
 export type Skills = z.infer<typeof skillsSchema>;
 export type Post = z.infer<typeof postSchema>;

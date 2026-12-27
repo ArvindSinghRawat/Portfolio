@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest';
+import { about, contact, drafts, published, site, skills, story, words, work, writing } from '../shared/content';
 import { exists, files, open, pages, read, target, transferSize } from './site';
+
+const PAGES = ['index.html', 'blog/index.html', '404.html', ...published.map((post) => `blog/${post.id}/index.html`)];
 
 describe('every page', () => {
   it('is built', () => {
-    expect(pages().sort()).toEqual(['404.html', 'blog/index.html', 'index.html']);
+    expect(pages().sort()).toEqual([...PAGES].sort());
   });
 
-  it.each(['index.html', 'blog/index.html', '404.html'])('%s has only links that work', (page) => {
+  it.each(PAGES)('%s has only links that work', (page) => {
     const document = open(page);
     const links = [
       ...[...document.querySelectorAll('a[href], link[href]')].map((element) => element.getAttribute('href')!),
@@ -22,7 +25,7 @@ describe('every page', () => {
     }
   });
 
-  it.each(['index.html', 'blog/index.html', '404.html'])('%s has one main heading and no repeated ids', (page) => {
+  it.each(PAGES)('%s has one main heading and no repeated ids', (page) => {
     const document = open(page);
     expect(document.querySelectorAll('h1')).toHaveLength(1);
     const ids = [...document.querySelectorAll('[id]')].map((element) => element.id);
@@ -32,24 +35,31 @@ describe('every page', () => {
 
 describe('the home page', () => {
   const document = open('index.html');
-  const text = document.body.textContent.replace(/\s+/g, ' ');
+  const text = words(document.body.textContent);
 
   it('shows the content from every YAML file', () => {
-    for (const words of [
-      'with six years in backend systems', 'Find the seams', 'Observability, built from the ground up',
-      'One pull request, not 15+', 'A retail monolith, taken apart', 'architect since June 2026',
-      'PostgreSQL, MySQL, Redis, Cassandra', 'Google Cloud Associate Cloud Engineer',
-      'Getting five teams to adopt OpenTelemetry', 'LinkedIn',
-    ]) {
-      expect(text).toContain(words);
-    }
+    const expected = [
+      site.name, ...site.profiles.map((profile) => profile.label),
+      story.introduction, story.invitation, ...story.steps.flatMap((step) => [step.title, step.text]),
+      ...work.flatMap((item) => [
+        item.title, item.result.headline, item.result.detail, item.summary,
+        ...item.facts.flatMap((fact) => [fact.label, fact.text]),
+      ]),
+      about.title, ...about.paragraphs, about.pathTitle,
+      ...about.path.flatMap((step) => [String(step.year), step.title, step.text]),
+      ...(about.quote?.published ? [about.quote.text, about.quote.source] : []),
+      skills.title, ...skills.groups.flatMap((group) => [group.label, group.items.join(', ')]),
+      skills.recognitionTitle, ...skills.recognition.flatMap((item) => [item.title, item.when]),
+      writing.title, ...writing.planned.map((post) => post.title), ...published.map((post) => post.title),
+      contact.lines.join(' '),
+    ];
+    expect(expected.length).toBeGreaterThan(40);
+    for (const sentence of expected) expect(text).toContain(words(sentence));
   });
 
   it('keeps the case studies in order', () => {
     const headings = [...document.querySelectorAll('.case h2')].map((element) => element.textContent);
-    expect(headings).toEqual([
-      'Observability, built from the ground up', 'One shared base for every service', 'A retail monolith, taken apart',
-    ]);
+    expect(headings).toEqual(work.map((item) => item.title));
   });
 
   it('is complete without JavaScript: the light version is already in the page', () => {
@@ -63,31 +73,42 @@ describe('the script that chooses a version', () => {
   const script = open('index.html').querySelector('script:not([type]):not([src])')!.textContent;
   const run = (saved: string) => {
     const root = open('index.html').documentElement;
+    let fail = (_event: object): void => {};
     new Function('window', script)({
       localStorage: { getItem: () => saved }, navigator: {}, document: { documentElement: root },
+      addEventListener: (_type: string, listener: typeof fail) => (fail = listener),
     });
-    return root.className;
+    return { classes: () => root.className, fail };
   };
 
   it('works on its own in the built page', () => {
-    expect(run('off')).toBe('');
-    expect(run('on')).toBe('lite');
+    expect(run('off').classes()).toBe('');
+    expect(run('on').classes()).toBe('lite');
+  });
+
+  it('returns to the light version when a script fails to load', () => {
+    const page = run('off');
+    page.fail({ target: { tagName: 'SCRIPT' } });
+    expect(page.classes()).toBe('lite no-js');
   });
 });
 
 describe('publishing rules', () => {
   it('never publishes a draft', () => {
-    expect(files().some((file) => file.includes('a-queue-is-a-promise'))).toBe(false);
-    for (const file of files().filter((name) => /\.(html|xml|txt)$/.test(name))) {
-      expect(read(file), file).not.toContain('A queue is a promise');
+    for (const draft of drafts) {
+      expect(files().filter((file) => file.includes(`blog/${draft.id}/`))).toEqual([]);
+      for (const file of files().filter((name) => /\.(html|xml|txt)$/.test(name))) {
+        expect(read(file), file).not.toContain(`/blog/${draft.id}/`);
+      }
     }
   });
 
+  // Addresses at example.com and the like are allowed, so that a post can show one in its code.
   it('contains no email address or phone number', () => {
     for (const file of files().filter((name) => /\.(html|xml|txt)$/.test(name))) {
-      const words = open(file).documentElement.textContent;
-      expect(words, file).not.toMatch(/[\w.]+@[\w-]+\.\w+/);
-      expect(words, file).not.toMatch(/(\+91|\b0)[\s-]?\d{5}[\s-]?\d{5}\b/);
+      const text = open(file).documentElement.textContent;
+      expect(text, file).not.toMatch(/[\w.]+@(?!example\.)[\w-]+\.\w+/);
+      expect(text, file).not.toMatch(/(\+91|\b0)[\s-]?\d{5}[\s-]?\d{5}\b/);
     }
   });
 

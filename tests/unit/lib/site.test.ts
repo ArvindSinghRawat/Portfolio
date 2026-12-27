@@ -32,8 +32,14 @@ interface Options {
 }
 
 /** Runs the choice, and returns the classes that it removed. */
-function choose({ saved = null, blocked, connection, deviceMemory, reducedData = false }: Options): string[] {
+function choose(options: Options): string[] {
+  return run(options).removed;
+}
+
+function run({ saved = null, blocked, connection, deviceMemory, reducedData = false }: Options) {
   const removed: string[] = [];
+  const added: string[] = [];
+  const listeners: { type: string; capture: boolean; listener: (event: { target: unknown }) => void }[] = [];
   const getItem = vi.fn((_key: string) => {
     if (blocked) throw new Error('blocked');
     return saved;
@@ -43,12 +49,17 @@ function choose({ saved = null, blocked, connection, deviceMemory, reducedData =
       localStorage: { getItem },
       matchMedia: (query) => ({ matches: query === '(prefers-reduced-data: reduce)' && reducedData }),
       navigator: { ...(connection && { connection }), ...(deviceMemory && { deviceMemory }) },
-      document: { documentElement: { classList: { remove: (...names) => void removed.push(...names) } } },
+      document: {
+        documentElement: {
+          classList: { remove: (...names) => void removed.push(...names), add: (...names) => void added.push(...names) },
+        },
+      },
+      addEventListener: (type, listener, capture) => void listeners.push({ type, listener, capture }),
     },
     STORAGE_KEY,
   );
   expect(getItem).toHaveBeenCalledWith('light-version');
-  return removed;
+  return { removed, added, listeners };
 }
 const FULL = ['no-js', 'lite'];
 const LIGHT = ['no-js'];
@@ -67,6 +78,25 @@ describe('choosing the light version', () => {
     ['a saved choice of full on a small device', { saved: 'off', deviceMemory: 1 }, FULL],
   ])('%s', (_name, options, expected) => {
     expect(choose(options)).toEqual(expected);
+  });
+});
+
+describe('when a script fails to load', () => {
+  it('goes back to the light version and hides its switch', () => {
+    const { added, listeners } = run({});
+    expect(listeners.map(({ type, capture }) => [type, capture])).toEqual([['error', true]]);
+    listeners[0]!.listener({ target: { tagName: 'SCRIPT' } });
+    expect(added).toEqual(['lite', 'no-js']);
+  });
+
+  it('ignores other errors', () => {
+    const { added, listeners } = run({});
+    for (const target of [{ tagName: 'IMG' }, {}, null]) listeners[0]!.listener({ target });
+    expect(added).toEqual([]);
+  });
+
+  it('does not watch in the light version, which needs no script', () => {
+    expect(run({ saved: 'on' }).listeners).toEqual([]);
   });
 });
 
