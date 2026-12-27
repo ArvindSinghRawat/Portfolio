@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { sceneReady, scrollPage, visit } from './helpers';
+import { watchHeavyFiles, sceneReady, scrollPage, visit } from './helpers';
 
 test('one request travels down the page and arrives', async ({ page }) => {
   const errors = await visit(page);
@@ -38,11 +38,10 @@ test('the light version can be switched on, and stays on', async ({ page }) => {
   await page.getByRole('button', { name: 'Use the light version' }).first().click();
   await expect(page.locator('#scene')).toBeHidden();
   await expect(page.locator('.still').first()).toBeVisible();
-  const requests: string[] = [];
-  page.on('request', (request) => requests.push(request.url()));
+  const heavy = await watchHeavyFiles(page);
   await page.reload({ waitUntil: 'networkidle' });
   await expect(page.locator('html')).toHaveClass(/lite/);
-  expect(requests.filter((url) => /woff2|hero|arvind\.webp/.test(url))).toEqual([]);
+  expect(await heavy()).toEqual([]);
   await expect(page.getByText('Scroll to take this monolith apart')).toBeHidden();
   await page.getByRole('button', { name: 'Use the full version' }).first().click();
   await sceneReady(page);
