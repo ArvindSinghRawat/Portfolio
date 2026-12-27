@@ -22,3 +22,25 @@ export async function box(page: Page, selector: string) {
 }
 
 export const sceneReady = (page: Page) => expect(page.locator('#scene text')).toHaveCount(5);
+
+/** Lists requests for files that only the full version needs, with what asked for them and why. */
+export async function watchHeavyFiles(page: Page): Promise<() => Promise<string[]>> {
+  const devtools = await page.context().newCDPSession(page);
+  const found: string[] = [];
+  devtools.on('Network.requestWillBeSent', ({ request, initiator, type }) => {
+    if (/woff2|hero|arvind\.webp/.test(request.url)) {
+      found.push(`${request.url} (${type}, asked for by ${initiator.type} ${initiator.url ?? ''})`);
+    }
+  });
+  await devtools.send('Network.enable');
+  return async () => {
+    if (!found.length) return found;
+    const users = await page.evaluate(() =>
+      [...document.querySelectorAll('*')]
+        .filter((element) => getComputedStyle(element).fontFamily.includes('Archivo'))
+        .map((element) => `${element.tagName}.${element.className}`),
+    );
+    const faces = await page.evaluate(() => [...document.fonts].map((face) => `${face.family} ${face.status}`));
+    return [...found, `Elements that use the font: ${users.join(', ') || 'none'}`, `Fonts: ${faces.join(', ')}`];
+  };
+}
