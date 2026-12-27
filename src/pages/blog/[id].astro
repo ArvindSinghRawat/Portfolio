@@ -1,0 +1,45 @@
+---
+import { render, type CollectionEntry } from 'astro:content';
+import { load, loadPosts, minutes } from '../../content/load';
+import Base from '../../layouts/Base.astro';
+import { formatDate } from '../../lib/content/posts';
+import { postData } from '../../lib/seo/structured-data';
+import { withBase } from '../../lib/site/address';
+
+export async function getStaticPaths() {
+  return (await loadPosts()).map((post) => ({ params: { id: post.id }, props: { post } }));
+}
+
+interface Props {
+  post: CollectionEntry<'blog'>;
+}
+const { post } = Astro.props;
+const { Content } = await render(post);
+const site = await load('site');
+const base = import.meta.env.BASE_URL;
+const home = new URL(base, Astro.site).href;
+const url = new URL(Astro.url.pathname, Astro.site).href;
+const all = withBase('blog/', base);
+---
+
+<Base title={`${post.data.title} | ${site.name}`} description={post.data.description} type="article" data={postData(site, home, post.data, url)} hidden={post.data.draft} plain>
+  <article>
+    <p><a href={all}>All writing</a></p>
+    <h1>{post.data.title}</h1>
+    <p class="about">
+      <time datetime={post.data.date.toISOString()}>{formatDate(post.data.date)}</time>, {minutes(post)} min read{post.data.tags.length > 0 && `. ${post.data.tags.join(', ')}`}
+    </p>
+    <Content />
+    <p><a href={all}>Back to all writing</a></p>
+  </article>
+</Base>
+
+<style is:global>
+  body { background: #fff; }
+  article { display: grid; grid-template-columns: minmax(0, 1fr); gap: 26px; max-width: 716px; margin: auto; padding: 110px 18px 90px; font-size: 19px; line-height: 1.65; }
+  article h1 { font-size: clamp(36px, 6vw, 64px); }
+  article h2 { margin-top: 18px; font-size: 28px; line-height: 1.15; }
+  article .about { font-size: 15px; }
+  article pre { margin: 0; padding: 22px; overflow-x: auto; font: 15px/1.6 ui-monospace, Menlo, Consolas, monospace; }
+  article blockquote { margin: 0; color: var(--blue); font-weight: 800; font-stretch: 112%; font-size: clamp(24px, 3.4vw, 34px); line-height: 1.2; }
+</style>

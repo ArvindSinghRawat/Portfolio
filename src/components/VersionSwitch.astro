@@ -1,0 +1,19 @@
+<button type="button" class="version-switch">
+  <span class="only-full">Use the light version</span>
+  <span class="only-lite">Use the full version</span>
+</button>
+
+<style>
+  button {
+    min-height: 44px;
+    padding: 0 18px;
+    border: 2px solid;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  button:hover { background: var(--ink); color: #fff; border-color: var(--ink); }
+  :global(.no-js) button { display: none; }
+</style>

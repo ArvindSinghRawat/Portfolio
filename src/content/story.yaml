@@ -1,0 +1,16 @@
+# The opening scene. The four steps match the four movements of the drawing, so keep all four.
+introduction: Technical Architect at HashedIn by Deloitte, with six years in backend systems.
+# Left out of the light version, where the drawings do not move.
+invitation: Scroll to take this monolith apart.
+drawing: A monolith of five floors separates into five connected services as you scroll
+steps:
+  - title: Find the seams
+    text: >-
+      Before anything moves, work out which parts change together and which only happen to
+      share a building.
+  - title: Give each part its own ground
+    text: Each service gets one job, and keeps the data that job depends on.
+  - title: Connect only what must talk
+    text: Direct calls where an answer is needed now. A queue where it can wait.
+  - title: Then let one fail
+    text: Reports goes down. Its events wait in the queue, and orders and payments keep moving.

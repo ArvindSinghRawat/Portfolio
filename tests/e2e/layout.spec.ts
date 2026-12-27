@@ -1,0 +1,87 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test } from '@playwright/test';
+import { box, overflow, scrollPage, visit } from './helpers';
+
+const PAGES = ['./', 'blog/', 'blog/a-queue-is-a-promise/', 'missing/'];
+
+for (const path of PAGES) {
+  test(`${path} fits the screen and passes accessibility checks`, async ({ page }) => {
+    await visit(page, path);
+    expect(await overflow(page)).toBe(0);
+    const { violations } = await new AxeBuilder({ page }).analyze();
+    expect(violations.map(({ id, nodes }) => `${id}: ${nodes.map((node) => node.target).join(', ')}`)).toEqual([]);
+  });
+}
+
+test('the opening shows the name, introduction and light version switch without overlap', async ({ page }) => {
+  await visit(page);
+  await expect(page.locator('#scene text')).toHaveCount(5);
+  const { width, height } = page.viewportSize()!;
+  const name = await box(page, 'h1');
+  const introduction = await box(page, '.opening p');
+  const button = await box(page, '.opening .version-switch');
+  const header = await box(page, 'header');
+  for (const part of [name, introduction, button]) {
+    expect(part.x).toBeGreaterThanOrEqual(0);
+    expect(part.x + part.width).toBeLessThanOrEqual(width);
+    expect(part.y).toBeGreaterThanOrEqual(header.height);
+    expect(part.y + part.height).toBeLessThanOrEqual(height);
+  }
+  const [first, second, third] = [name, introduction, button].sort((a, b) => a.y - b.y);
+  expect(first!.y + first!.height).toBeLessThanOrEqual(second!.y);
+  expect(second!.y + second!.height).toBeLessThanOrEqual(third!.y);
+  expect(button.height).toBeGreaterThanOrEqual(44);
+
+  // The buildings stay clear of the words, and large enough to read as buildings.
+  const labels = await page.evaluate(() =>
+    [...document.querySelectorAll('#scene text')].map((label) => label.getBoundingClientRect().toJSON() as DOMRect),
+  );
+  const top = Math.min(...labels.map((label) => label.top));
+  const bottom = Math.max(...labels.map((label) => label.bottom));
+  expect(bottom - top).toBeGreaterThan(height * 0.15);
+  for (const label of labels) {
+    expect(label.bottom).toBeLessThanOrEqual(name.y);
+    const beside = label.left >= introduction.x + introduction.width;
+    expect(beside || label.bottom <= introduction.y).toBe(true);
+  }
+});
+
+test('giant lines fill the width of their container', async ({ page }) => {
+  await visit(page);
+  for (const heading of await page.locator('.fit').all()) {
+    const fit = await heading.evaluate((element) => {
+      const lines = [...element.querySelectorAll('span')].map((line) => line.getBoundingClientRect());
+      const room = element.getBoundingClientRect();
+      return (Math.max(...lines.map((line) => line.right)) - room.left) / room.width;
+    });
+    expect(fit).toBeLessThanOrEqual(1);
+    expect(fit).toBeGreaterThan(0.97);
+  }
+});
+
+test('each story caption is readable when its turn comes', async ({ page }) => {
+  await visit(page);
+  const { height } = page.viewportSize()!;
+  const length = await page.locator('#story').evaluate((story) => story.clientHeight - innerHeight);
+  for (const stage of [1, 2, 3, 4]) {
+    await scrollPage(page, (length * (stage + 0.15)) / 4.35);
+    const caption = page.locator('.caption').nth(stage);
+    await expect(caption).toHaveCSS('opacity', '1');
+    const area = (await caption.boundingBox())!;
+    expect(area.y).toBeGreaterThanOrEqual(60);
+    expect(area.y + area.height).toBeLessThanOrEqual(height);
+  }
+});
+
+test('every section can be reached from the header', async ({ page }) => {
+  await visit(page);
+  const links = page.getByRole('navigation', { name: 'Main' }).getByRole('link');
+  await expect(links).toHaveText(['Work', 'Path', 'Writing', 'Contact']);
+  for (const link of await links.all()) await expect(link).toBeInViewport({ ratio: 1 });
+  for (const [name, section] of [['Work', '#work'], ['Path', '#path'], ['Contact', '#contact']] as const) {
+    await page.locator('nav').getByRole('link', { name }).click();
+    await expect(page.locator(section)).toBeInViewport();
+  }
+  await page.locator('nav').getByRole('link', { name: 'Writing' }).click();
+  await expect(page).toHaveURL(/\/blog\/$/);
+});

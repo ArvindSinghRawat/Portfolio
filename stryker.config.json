@@ -1,0 +1,12 @@
+{
+  "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "testRunner": "vitest",
+  "vitest": { "configFile": "vitest.stryker.config.ts" },
+  "plugins": ["@stryker-mutator/vitest-runner"],
+  "mutate": ["src/lib/**/*.ts", "src/client/**/*.ts"],
+  "coverageAnalysis": "perTest",
+  "thresholds": { "high": 95, "low": 90, "break": 90 },
+  "reporters": ["clear-text", "progress", "html", "json"],
+  "clearTextReporter": { "logTests": false, "allowColor": false },
+  "ignorePatterns": ["dist", "dist-e2e", "coverage", "reports", "test-results", ".astro"]
+}

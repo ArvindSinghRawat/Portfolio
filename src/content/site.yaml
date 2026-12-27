@@ -1,0 +1,24 @@
+# Who the site is about. Used in the header, search results, llms.txt and link previews.
+name: Arvind Singh Rawat
+role: Technical Architect
+employer: HashedIn by Deloitte
+location: Gurugram, India
+title: Arvind Singh Rawat, Technical Architect
+description: >-
+  Technical Architect at HashedIn by Deloitte. Six years of Java microservices, event-driven
+  systems and observability, on AWS and Google Cloud.
+topics:
+  - Software architecture
+  - Microservices
+  - Event-driven systems
+  - Observability
+  - Java
+  - Spring Boot
+  - Kafka
+  - AWS
+  - Google Cloud
+profiles:
+  - label: LinkedIn
+    url: https://www.linkedin.com/in/arvind-singh-rawat
+  - label: GitHub
+    url: https://github.com/ArvindSinghRawat

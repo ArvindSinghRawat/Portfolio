@@ -1,0 +1,109 @@
+import { describe, expect, it } from 'vitest';
+import { formatDate, readingMinutes, visiblePosts } from '../../../src/lib/content/posts';
+import * as schemas from '../../../src/lib/content/schemas';
+
+const post = (day: number, draft = false) => ({ data: { draft, date: new Date(Date.UTC(2026, 0, day)) } });
+
+describe('posts', () => {
+  it('shows the newest first and hides drafts', () => {
+    const [a, b, c] = [post(1), post(3, true), post(2)];
+    expect(visiblePosts([a, b, c], false)).toEqual([c, a]);
+    expect(visiblePosts([a, b, c], true)).toEqual([b, c, a]);
+  });
+
+  it('estimates reading time from the words alone', () => {
+    const words = (count: number) => Array(count).fill("don't").join(' ');
+    expect(readingMinutes('')).toBe(1);
+    expect(readingMinutes('- - -')).toBe(1);
+    expect(readingMinutes(words(344))).toBe(1);
+    expect(readingMinutes(words(345))).toBe(2);
+    expect(readingMinutes(`${words(300)}\n\`\`\`java\n${words(900)}\n\`\`\`\n<Figure caption="${words(400)}" />`)).toBe(1);
+    expect(readingMinutes(`\`\`\`\na\n\`\`\`${words(460)}\`\`\`\nb\n\`\`\``)).toBe(2);
+  });
+
+  it('writes dates in full, the same in every time zone', () => {
+    expect(formatDate(new Date('2026-12-27T23:59:00Z'))).toBe('27 December 2026');
+  });
+});
+
+const valid = {
+  siteSchema: {
+    name: 'A', role: 'B', employer: 'C', location: 'D', title: 'E', description: 'F', topics: ['G'],
+    profiles: [{ label: 'H', url: 'https://example.com' }],
+  },
+  storySchema: { introduction: 'A', invitation: 'B', drawing: 'C', steps: Array(4).fill({ title: 'D', text: 'E' }) },
+  workSchema: {
+    order: 1, title: 'A', result: { headline: 'B', detail: 'C' }, summary: 'D', artwork: 'latency', drawing: 'E',
+    tone: 'dark', facts: [{ label: 'F', text: 'G' }],
+  },
+  aboutSchema: {
+    title: 'A', portrait: 'B', paragraphs: ['C'], quote: { published: false, text: 'D', source: 'E' }, pathTitle: 'F',
+    path: Array(5).fill({ year: 2026, title: 'G', text: 'H' }),
+  },
+  skillsSchema: {
+    title: 'A', groups: [{ label: 'B', items: ['C'] }], recognitionTitle: 'D', recognition: [{ title: 'E', when: 'F' }],
+  },
+  writingSchema: { title: 'A', description: 'B', planned: [{ title: 'C' }, { title: 'D', summary: 'E' }] },
+  contactSchema: { lines: ['A', 'B'] },
+  postSchema: { title: 'A', description: 'B', date: '2026-12-27', tags: ['C'], draft: true },
+} satisfies Record<keyof typeof schemas & `${string}Schema`, unknown>;
+type Name = keyof typeof valid;
+
+/** The field that the schema complains about first. */
+const complaint = (name: Name, change: object) =>
+  schemas[name].safeParse({ ...valid[name], ...change }).error?.issues[0]?.path.join('.');
+
+describe('content rules', () => {
+  it.each(Object.keys(valid) as Name[])('%s accepts good content and refuses unknown fields', (name) => {
+    expect(schemas[name].safeParse(valid[name]).error).toBeUndefined();
+    expect(schemas[name].safeParse({ ...valid[name], typo: 1 }).success).toBe(false);
+    for (const field of Object.keys(valid[name])) {
+      if (['quote', 'tags', 'draft'].includes(field)) continue;
+      expect(complaint(name, { [field]: undefined })).toBe(field);
+    }
+  });
+
+  it.each<[Name, object, string]>([
+    ['siteSchema', { name: '   ' }, 'name'],
+    ['siteSchema', { description: 'x'.repeat(201) }, 'description'],
+    ['siteSchema', { topics: [] }, 'topics'],
+    ['siteSchema', { profiles: [] }, 'profiles'],
+    ['siteSchema', { profiles: [{ label: 'x', url: 'http://example.com' }] }, 'profiles.0.url'],
+    ['siteSchema', { profiles: [{ label: 'x', url: 'https://example.com', typo: 1 }] }, 'profiles.0'],
+    ['storySchema', { steps: [{ title: 'D', text: 'E' }] }, 'steps'],
+    ['storySchema', { steps: Array(4).fill({ title: 'D' }) }, 'steps.0.text'],
+    ['workSchema', { order: 1.5 }, 'order'],
+    ['workSchema', { artwork: 'rocket' }, 'artwork'],
+    ['workSchema', { tone: 'green' }, 'tone'],
+    ['workSchema', { facts: [] }, 'facts'],
+    ['workSchema', { facts: [{ label: 'x' }] }, 'facts.0.text'],
+    ['workSchema', { result: {} }, 'result.headline'],
+    ['aboutSchema', { paragraphs: [] }, 'paragraphs'],
+    ['aboutSchema', { quote: { text: 'x', source: 'y' } }, 'quote.published'],
+    ['aboutSchema', { path: [] }, 'path'],
+    ['aboutSchema', { path: Array(5).fill({ year: 26, title: 'x', text: 'y' }) }, 'path.0.year'],
+    ['aboutSchema', { path: Array(5).fill({ year: 2101, title: 'x', text: 'y' }) }, 'path.0.year'],
+    ['skillsSchema', { groups: [] }, 'groups'],
+    ['skillsSchema', { groups: [{ label: 'x', items: [] }] }, 'groups.0.items'],
+    ['skillsSchema', { recognition: [] }, 'recognition'],
+    ['skillsSchema', { recognition: [{ title: 'x' }] }, 'recognition.0.when'],
+    ['writingSchema', { planned: [{ summary: 'x' }] }, 'planned.0.title'],
+    ['contactSchema', { lines: ['one'] }, 'lines'],
+    ['postSchema', { description: 'x'.repeat(201) }, 'description'],
+    ['postSchema', { date: 'soon' }, 'date'],
+  ])('%s refuses %j', (name, change, field) => {
+    expect(complaint(name, change)).toBe(field);
+  });
+
+  it('allows the longest description, and every tone', () => {
+    expect(complaint('siteSchema', { description: 'x'.repeat(200) })).toBeUndefined();
+    expect(complaint('postSchema', { description: 'x'.repeat(200) })).toBeUndefined();
+    for (const tone of ['light', 'dark', 'blue']) expect(complaint('workSchema', { tone })).toBeUndefined();
+  });
+
+  it('treats a post as published and untagged unless told otherwise', () => {
+    expect(schemas.postSchema.parse({ title: ' A ', description: 'B', date: '2026-12-27' })).toEqual({
+      title: 'A', description: 'B', date: new Date('2026-12-27'), tags: [], draft: false,
+    });
+  });
+});

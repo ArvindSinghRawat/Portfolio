@@ -1,0 +1,56 @@
+---
+import '@fontsource-variable/archivo/wdth.css';
+import '../styles/tokens.css';
+import '../styles/base.css';
+import Header from '../components/Header.astro';
+import { load } from '../content/load';
+import { toScriptJson } from '../lib/seo/structured-data';
+import { withBase } from '../lib/site/address';
+import { chooseVersionScript } from '../lib/site/light-version';
+
+interface Props {
+  title: string;
+  description: string;
+  type?: 'profile' | 'article' | 'website';
+  data?: unknown;
+  hidden?: boolean;
+  plain?: boolean;
+}
+const { title, description, type = 'website', data, hidden = false, plain = false } = Astro.props;
+const site = await load('site');
+const base = import.meta.env.BASE_URL;
+const canonical = new URL(Astro.url.pathname, Astro.site).href;
+const image = new URL(withBase('social.png', base), Astro.site).href;
+---
+
+<!doctype html>
+<html lang="en" class="lite no-js">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <script is:inline set:html={chooseVersionScript()} />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    {hidden ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
+    <meta name="theme-color" content="#ff5a36" />
+    <link rel="icon" type="image/svg+xml" href={withBase('favicon.svg', base)} />
+    <link rel="sitemap" href={withBase('sitemap-index.xml', base)} />
+    <link rel="alternate" type="application/rss+xml" title={site.title} href={withBase('rss.xml', base)} />
+    <meta property="og:type" content={type} />
+    <meta property="og:site_name" content={site.name} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={image} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={`${site.name}, ${site.role}`} />
+    <meta name="twitter:card" content="summary_large_image" />
+    {data ? <script is:inline type="application/ld+json" set:html={toScriptJson(data)} /> : null}
+  </head>
+  <body>
+    <a class="skip" href="#content">Skip to the content</a>
+    <Header name={site.name} plain={plain} />
+    <main id="content"><slot /></main>
+  </body>
+</html>

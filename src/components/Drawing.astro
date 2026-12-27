@@ -1,0 +1,16 @@
+---
+import { artwork, type ArtworkName } from '../lib/iso/artwork';
+
+interface Props {
+  name: ArtworkName;
+  /** What the drawing shows. Leave out when it is only decoration. */
+  label?: string;
+  id?: string;
+  class?: string;
+}
+const { name, label, id, class: className } = Astro.props;
+const { viewBox, body } = artwork(name);
+const access = label ? { role: 'img' as const, 'aria-label': label } : { 'aria-hidden': true as const };
+---
+
+<svg id={id} class={className} viewBox={viewBox} {...access} set:html={body} />

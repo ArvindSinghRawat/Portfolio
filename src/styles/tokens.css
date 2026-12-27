@@ -1,0 +1,17 @@
+/* Keep in step with src/lib/iso/palette.ts. */
+:root {
+  color-scheme: light;
+  --red: #ff5a36;
+  --ink: #1b1110;
+  --pink: #ffe1d8;
+  --clay: #ffb7a3;
+  --blue: #2b45ff;
+  --white: #fff;
+  --edge: max(5vw, 18px);
+  --display: 118%;
+  --font: 'Archivo Variable', 'Helvetica Neue', Arial, sans-serif;
+}
+/* The light version never asks for the web font, so it is never downloaded. */
+.lite {
+  --font: 'Helvetica Neue', Arial, sans-serif;
+}

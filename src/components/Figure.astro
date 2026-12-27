@@ -1,0 +1,23 @@
+---
+/** A drawing with a caption, for use in blog posts. */
+import type { ArtworkName } from '../lib/iso/artwork';
+import Drawing from './Drawing.astro';
+
+interface Props {
+  artwork: ArtworkName;
+  drawing: string;
+  caption: string;
+}
+const { artwork, drawing, caption } = Astro.props;
+---
+
+<figure>
+  <Drawing name={artwork} label={drawing} />
+  <figcaption>{caption}</figcaption>
+</figure>
+
+<style>
+  figure { margin: 14px calc(50% - min(46vw, 480px)); background: var(--red); }
+  figure :global(svg) { display: block; width: 100%; height: auto; max-height: 440px; }
+  figcaption { padding-top: 10px; background: #fff; font-size: 15px; }
+</style>

@@ -1,0 +1,103 @@
+---
+import { load } from '../content/load';
+import { renderStill, STILL_VIEWBOX } from '../lib/story/scene';
+import FitHeading from './FitHeading.astro';
+import VersionSwitch from './VersionSwitch.astro';
+
+const { name } = await load('site');
+const { introduction, invitation, drawing, steps } = await load('story');
+const [first = '', ...rest] = name.split(' ');
+---
+
+<section id="story" aria-label="Introduction">
+  <div class="stage">
+    <svg id="scene" class="only-full" role="img" aria-label={drawing}></svg>
+    <div class="caption opening">
+      <svg class="still only-lite" viewBox={STILL_VIEWBOX} aria-hidden="true" set:html={renderStill(0)} />
+      <FitHeading level={1} lines={[first, rest.join(' ')]} />
+      <p>{introduction} <span class="only-full">{invitation}</span></p>
+      <VersionSwitch />
+    </div>
+    {
+      steps.map((step, i) => (
+        <div class="caption">
+          <svg class="still only-lite" viewBox={STILL_VIEWBOX} aria-hidden="true" set:html={renderStill(i + 1)} />
+          <h2>{step.title}</h2>
+          <p>{step.text}</p>
+        </div>
+      ))
+    }
+    <div id="story-progress" class="only-full"></div>
+  </div>
+</section>
+
+<style is:global>
+  /* Global so that the rules for each version and screen outrank these by order alone. */
+  #story { position: relative; }
+  .caption { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 18px; }
+  .caption .fit { width: 100%; }
+  .caption p { max-width: 40ch; font-size: clamp(17px, 1.35vw, 20px); }
+  .caption h2 { font-size: clamp(30px, 3.7vw, 56px); }
+
+  /* Full version: one pinned scene that changes with scrolling. */
+  html:not(.lite) {
+    #story { height: 560vh; }
+    .stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
+    #scene { position: absolute; inset: 0; width: 100%; height: 100%; }
+    #story-progress {
+      position: absolute; left: 0; bottom: 0; width: 100%; height: 6px;
+      background: var(--ink); transform: scaleX(0); transform-origin: 0 0;
+    }
+    .caption { position: absolute; top: 15vh; left: var(--edge); width: min(31vw, 460px); opacity: 0; pointer-events: none; }
+    /* Captions lie on top of each other, so only the switch takes clicks. */
+    .version-switch { pointer-events: auto; }
+    .opening { inset: auto var(--edge) 4.5vh; width: auto; gap: 26px; opacity: 1; }
+    .gone .version-switch { visibility: hidden; }
+    .opening p { order: -2; max-width: 30ch; }
+    .opening .version-switch { order: -1; }
+  }
+
+  /* Light version: a still drawing above or beside each caption. */
+  .lite {
+    #story { padding: 84px var(--edge) 40px; }
+    .stage { max-width: 1000px; margin: auto; }
+    .caption { padding-bottom: 48px; }
+    .still { display: block; width: 100%; max-width: 440px; height: auto; }
+  }
+
+  /* The same query as WIDE in src/client/dom.ts. */
+  @media (min-width: 821px), (min-width: 600px) and (orientation: landscape) {
+    .opening .fit > span { display: inline-block; }
+    .lite {
+      .caption:not(.opening) { grid-template-columns: 1fr 1fr; column-gap: 60px; align-items: start; }
+      .caption:not(.opening) .still { grid-area: 1 / 2 / 5 / 3; }
+      .opening .fit { order: -1; }
+    }
+  }
+  @media (max-width: 599px), (max-width: 820px) and (orientation: portrait) {
+    .caption { gap: 12px; }
+    .caption h2 { font-size: clamp(32px, 9.6vw, 56px); }
+    html:not(.lite) {
+      .caption { top: 61%; right: var(--edge); width: auto; }
+      .opening { top: auto; bottom: 3.5vh; gap: 14px; }
+      .opening p, .opening .version-switch { order: 0; max-width: none; }
+    }
+  }
+  @media (max-width: 599px) and (max-height: 700px) {
+    html:not(.lite) {
+      .caption { top: 58%; }
+      .opening { top: auto; }
+      .caption p { font-size: 16px; line-height: 1.4; }
+      .caption h2 { font-size: 28px; }
+    }
+  }
+  @media (min-width: 600px) and (max-height: 500px) {
+    html:not(.lite) {
+      .caption { top: 76px; gap: 10px; }
+      .opening { top: auto; gap: 12px; }
+      .caption p { font-size: 16px; line-height: 1.4; }
+      .caption h2 { font-size: 28px; }
+    }
+  }
+
+</style>

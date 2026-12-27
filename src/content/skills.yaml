@@ -1,0 +1,26 @@
+title: What I work with
+groups:
+  - label: Backend
+    items: [Java, Spring Boot, REST, GraphQL, gRPC]
+  - label: Cloud
+    items: [AWS, Google Cloud]
+  - label: Data
+    items: [PostgreSQL, MySQL, Redis, Cassandra]
+  - label: Platform
+    items: [Kafka, Docker, Kubernetes, Helm]
+  - label: Monitoring
+    items: [Grafana, Prometheus, ELK, Jaeger, OpenTelemetry]
+recognitionTitle: Certified and recognised
+recognition:
+  - title: AWS Certified Solutions Architect, Associate
+    when: to Mar 2027
+  - title: Google Cloud Associate Cloud Engineer
+    when: to Nov 2027
+  - title: GitHub Foundations
+    when: to Apr 2027
+  - title: Google Certified Partner Specialist, Gemini Enterprise Agent Development
+    when: to Feb 2027
+  - title: Top Impactor award, HashedIn by Deloitte
+    when: 2021, 2022, 2023
+  - title: First place, Universal Hackathon, with Camcode
+    when: College

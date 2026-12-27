@@ -1,0 +1,24 @@
+---
+/** The request that travels down the page, and the line it leaves behind. */
+import { packet } from '../lib/iso/artwork';
+import { FINISH } from '../lib/iso/palette';
+---
+
+<svg id="route" aria-hidden="true"></svg>
+<svg id="request" class="only-full" viewBox="-1 -1.15 2 2.2" aria-hidden="true" {...{ hidden: true }}>
+  <g class="on-page" set:html={packet(FINISH.packet)} />
+  <g class="on-blue" set:html={packet(FINISH.paperPacket)} />
+</svg>
+
+<style>
+  svg { position: absolute; top: 0; left: 0; pointer-events: none; }
+  #route { z-index: 1; width: 100%; }
+  #route :global(path) { fill: none; stroke-width: 3; }
+  #request { z-index: 3; width: 40px; height: 44px; margin: -22px 0 0 -20px; will-change: transform; }
+  #request[hidden] { display: none; }
+  #request:not([data-tone='blue']) .on-blue, #request[data-tone='blue'] .on-page { display: none; }
+  @media (max-width: 820px) {
+    #route :global(path) { stroke-width: 2; }
+    #request { width: 22px; height: 24px; margin: -12px 0 0 -11px; }
+  }
+</style>
