@@ -11,6 +11,8 @@ export default defineConfig({
   base,
   trailingSlash: 'always',
   outDir: process.env.OUT_DIR ?? './dist',
+  // The styles are small, so they travel inside each page and nothing waits for a second file.
+  build: { inlineStylesheets: 'always' },
   integrations: [mdx(), sitemap()],
   // Styles are rewritten for browsers from 2022, which lack newer features such as nesting.
   vite: { build: { cssTarget: ['chrome100', 'edge100', 'firefox100', 'safari15'] } },

@@ -74,19 +74,27 @@ describe('the script that chooses a version', () => {
   const script = open('index.html').querySelector('script:not([type]):not([src])')!.textContent;
   const run = (saved: string | null, { time = 300, small = false } = {}) => {
     const root = open('index.html').documentElement;
+    const fetched: object[] = [];
     let fail = (_event: object): void => {};
     new Function('window', script)({
-      localStorage: { getItem: () => saved }, navigator: {}, document: { documentElement: root },
+      localStorage: { getItem: () => saved }, navigator: {}, document: { documentElement: root, createElement: () => ({}), head: { append: (link: object) => fetched.push(link) } },
       addEventListener: (_type: string, listener: typeof fail) => (fail = listener),
       performance: { now: () => time },
       matchMedia: (query: string) => ({ matches: small && query === SMALL_SCREEN }),
     });
-    return { classes: () => root.className, fail };
+    return { classes: () => root.className, fail, fetched };
   };
 
   it('works on its own in the built page', () => {
     expect(run('off').classes()).toBe('');
     expect(run('on').classes()).toBe('lite');
+  });
+
+  it('fetches the font that the styles use, in the full version only', () => {
+    const [{ href }] = run('off').fetched as [{ href: string }];
+    expect(exists(target(href, 'index.html')!.file)).toBe(true);
+    expect(read('index.html').split(href).length - 1).toBe(2);
+    expect(run('on').fetched).toEqual([]);
   });
 
   it('keeps the light version for slow starts and very small screens', () => {
@@ -103,12 +111,18 @@ describe('the script that chooses a version', () => {
 });
 
 describe('styles', () => {
-  const styles = files().filter((file) => file.endsWith('.css')).map(read).join('');
+  const document = open('index.html');
+  const styles = [...document.querySelectorAll('style')].map((style) => style.textContent).join('');
 
   it('work in browsers from 2022, which have no nesting or range queries', () => {
     expect(styles.length).toBeGreaterThan(5000);
     expect(styles).not.toContain('&');
     expect(styles).not.toMatch(/@media[^{]*[<>]/);
+  });
+
+  it('are inside every page, so nothing waits for a second file', () => {
+    expect(files().filter((file) => file.endsWith('.css'))).toEqual([]);
+    for (const page of PAGES) expect(open(page).querySelector('link[rel=stylesheet]'), page).toBeNull();
   });
 
   it('include rules for printing', () => {
@@ -137,10 +151,10 @@ describe('publishing rules', () => {
 
   it('keeps the light version under 50 KB', () => {
     const document = open('index.html');
-    const used = [...document.querySelectorAll('link[rel=stylesheet], link[rel=icon], script[src], img[src]')]
+    const used = [...document.querySelectorAll('link[rel=icon], script[src], img[src]')]
       .map((element) => element.getAttribute('href') ?? element.getAttribute('src')!)
       .map((link) => target(link, 'index.html')!.file);
-    expect(used.length).toBeGreaterThan(3);
+    expect(used.length).toBeGreaterThan(2);
     const total = ['index.html', ...used].reduce((sum, file) => sum + transferSize(file), 0);
     expect(total).toBeLessThan(50 * 1024);
   });

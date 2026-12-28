@@ -9,6 +9,8 @@ const root = document.documentElement;
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const small = matchMedia(SMALL_SCREEN);
 const journey = createJourney(calm);
+/** The first layout waits until the browser has measured the page, so the page is not measured twice. */
+let started = false;
 let hero: 'waiting' | 'started' | 'failed' = 'waiting';
 
 function layOut(): void {
@@ -19,11 +21,11 @@ function layOut(): void {
 function showVersion(): void {
   showPortrait();
   clearCaptionStyles();
-  layOut();
 }
 
 async function applyVersion(): Promise<void> {
   showVersion();
+  if (started) layOut();
   if (isLight() || hero === 'started') return;
   if (hero === 'failed') {
     // A browser does not fetch a script again after it failed on this page, so start afresh.
@@ -40,6 +42,7 @@ async function applyVersion(): Promise<void> {
     hero = 'failed';
     root.classList.add('lite');
     showVersion();
+    if (started) layOut();
   }
 }
 
@@ -49,7 +52,19 @@ const layOutSoon = (): void => {
   queued = requestAnimationFrame(layOut);
 };
 
-new ResizeObserver(layOutSoon).observe(document.querySelector('#page')!);
+const page = document.querySelector('#page')!;
+const sizes = new ResizeObserver(() => {
+  if (started) {
+    layOutSoon();
+    return;
+  }
+  started = true;
+  layOut();
+  // The headings have just changed the page's height. Look again from the next frame.
+  sizes.unobserve(page);
+  requestAnimationFrame(() => sizes.observe(page));
+});
+sizes.observe(page);
 addEventListener('resize', layOutSoon);
 addEventListener('scroll', journey.follow, { passive: true });
 calm.addEventListener('change', journey.follow);

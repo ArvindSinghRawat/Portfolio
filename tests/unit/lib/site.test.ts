@@ -42,6 +42,7 @@ function choose(options: Options): string[] {
 function run({ saved = null, blocked, connection, deviceMemory, reducedData = false, smallScreen = false, time = 300 }: Options) {
   const removed: string[] = [];
   const added: string[] = [];
+  const fetched: object[] = [];
   const listeners: { type: string; capture: boolean; listener: (event: { target: unknown }) => void }[] = [];
   const getItem = vi.fn((_key: string) => {
     if (blocked) throw new Error('blocked');
@@ -59,15 +60,18 @@ function run({ saved = null, blocked, connection, deviceMemory, reducedData = fa
         documentElement: {
           classList: { remove: (...names) => void removed.push(...names), add: (...names) => void added.push(...names) },
         },
+        createElement: (tag) => ({ tag }),
+        head: { append: (element: object) => void fetched.push(element) },
       },
       addEventListener: (type, listener, capture) => void listeners.push({ type, listener, capture }),
     },
     STORAGE_KEY,
     'small',
     2500,
+    '/font.woff2',
   );
   expect(getItem).toHaveBeenCalledWith('light-version');
-  return { removed, added, listeners };
+  return { removed, added, listeners, fetched };
 }
 const FULL = ['no-js', 'lite'];
 const LIGHT = ['no-js'];
@@ -94,6 +98,18 @@ describe('choosing the light version', () => {
   });
 });
 
+describe('fetching the web font early', () => {
+  it('happens in the full version', () => {
+    expect(run({}).fetched).toEqual([
+      { tag: 'link', rel: 'preload', as: 'font', type: 'font/woff2', crossOrigin: '', href: '/font.woff2' },
+    ]);
+  });
+
+  it('never happens in the light version', () => {
+    expect(run({ saved: 'on' }).fetched).toEqual([]);
+  });
+});
+
 describe('when a script fails to load', () => {
   it('goes back to the light version and hides its switch', () => {
     const { added, listeners } = run({});
@@ -114,9 +130,9 @@ describe('when a script fails to load', () => {
 });
 
 it('turns the choice into a script that runs straight away', () => {
-  const script = chooseVersionScript();
+  const script = chooseVersionScript('/font.woff2');
   expect(script).toMatch(/^\(function chooseVersion\(/);
-  expect(script.endsWith(`)(window,"light-version","${SMALL_SCREEN}",2500)`)).toBe(true);
+  expect(script.endsWith(`)(window,"light-version","${SMALL_SCREEN}",2500,"/font.woff2")`)).toBe(true);
   expect(SMALL_SCREEN).toBe('(max-width: 599px) and (max-height: 480px), (max-height: 340px)');
   expect(SLOW).toEqual({ startMs: 2500, loadMs: 6000 });
 });

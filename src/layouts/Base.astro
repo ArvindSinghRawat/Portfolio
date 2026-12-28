@@ -1,5 +1,6 @@
 ---
 import '@fontsource-variable/archivo/wdth.css';
+import font from '@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2?url';
 import '../styles/tokens.css';
 import '../styles/base.css';
 import Header from '../components/Header.astro';
@@ -32,7 +33,7 @@ const image = new URL(withBase(picture ?? 'social.png', base), Astro.site).href;
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <script is:inline set:html={chooseVersionScript()} />
+    <script is:inline set:html={chooseVersionScript(font)} />
     <title>{title}</title>
     <meta name="description" content={description} />
     {hidden ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}

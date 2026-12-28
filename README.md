@@ -64,6 +64,8 @@ Styles are rewritten at build time for browsers from 2022 onwards.
 
 A post's date is written as `date: 2026-12-27`. The build stops if it is missing or in another form. A post can name its own picture for link previews with `picture: previews/name.png`, a 1200 by 630 file in `public`. Without one, the shared picture is used.
 
+After each publish, Lighthouse checks the home page and the blog on the live site, on mobile and desktop. The scores are on the run's page under Actions. If one drops below its limit, the run fails and GitHub emails you, but the site stays published. The limits are in `scripts/lighthouse.mjs`, which also runs by hand: `node scripts/lighthouse.mjs <address>`.
+
 On GitHub, the files that are published are the same files that the integration tests checked.
 
 After changing the opening, run `npm run build`, `npm run preview` and then `node scripts/social-image.mjs` to update the picture shown when the site is shared.

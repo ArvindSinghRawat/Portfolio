@@ -78,7 +78,26 @@ jobs:
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
+    outputs:
+      address: ${{ steps.deploy.outputs.page_url }}
     steps:
       # These are the files that the integration tests checked, not a second build.
       - id: deploy
         uses: actions/deploy-pages@v5
+
+  # Runs after publishing, so a low score cannot hold back a change. It fails, and GitHub sends an email.
+  lighthouse:
+    name: Lighthouse on the live site
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - run: node scripts/lighthouse.mjs "$ADDRESS"
+        env:
+          ADDRESS: ${{ needs.publish.outputs.address }}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: lighthouse, path: reports/lighthouse, if-no-files-found: ignore }

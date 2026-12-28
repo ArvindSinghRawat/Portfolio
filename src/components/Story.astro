@@ -53,6 +53,9 @@ const [first = '', ...rest] = name.split(' ');
     .version-switch { pointer-events: auto; }
     .opening { inset: auto var(--edge) 4.5vh; width: auto; gap: 26px; opacity: 1; }
     .gone .version-switch { visibility: hidden; }
+    /* Close to the size that the script will choose, so that the opening does not move when it
+       does. A capital letter of the name's font is about 0.455em wide, or 0.434em with spaces. */
+    .opening .fit > span { font-size: calc((100vw - 2 * var(--edge)) / (var(--letters) * 0.455)); }
     .opening p { order: -2; max-width: 30ch; }
     .opening .version-switch { order: -1; }
   }
@@ -68,6 +71,8 @@ const [first = '', ...rest] = name.split(' ');
   /* The same query as WIDE in src/client/dom.ts. */
   @media (min-width: 821px), (min-width: 600px) and (orientation: landscape) {
     .opening .fit > span { display: inline-block; }
+    html:not(.lite) .opening .fit { font-size: min((100vw - 2 * var(--edge)) / (var(--letters) * 0.434), 40vh); }
+    html:not(.lite) .opening .fit > span { font-size: inherit; }
     .lite {
       .caption:not(.opening) { grid-template-columns: 1fr 1fr; column-gap: 60px; align-items: start; }
       .caption:not(.opening) .still { grid-area: 1 / 2 / 5 / 3; }
