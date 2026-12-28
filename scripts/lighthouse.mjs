@@ -10,7 +10,9 @@ const PAGES = ['', 'blog/'];
 const DEVICES = { mobile: [], desktop: ['--preset=desktop'] };
 /** Speed varies between runs, so the middle one of three counts. */
 const RUNS = 3;
-const LOWEST = { performance: 95, accessibility: 100, 'best-practices': 100, seo: 100 };
+/** The mobile test slows the processor, and scores vary more on GitHub's shared machines. */
+const LOWEST_PERFORMANCE = { mobile: 90, desktop: 95 };
+const LOWEST = { accessibility: 100, 'best-practices': 100, seo: 100 };
 const MOST_LAYOUT_SHIFT = 0.05;
 const REPORTS = 'reports/lighthouse';
 
@@ -42,7 +44,7 @@ for (const page of PAGES) {
   for (const device of Object.keys(DEVICES)) {
     const name = `${page || 'home'} on ${device}`;
     const reports = Array.from({ length: RUNS }, (_, run) => measure(page, device, run + 1));
-    const scores = Object.entries(LOWEST).map(([category, lowest]) => {
+    const scores = Object.entries({ performance: LOWEST_PERFORMANCE[device], ...LOWEST }).map(([category, lowest]) => {
       const score = Math.round(middle(reports.map((report) => report.categories[category].score)) * 100);
       if (score < lowest) problems.push(`${name}: ${category} is ${score}, and the limit is ${lowest}`);
       return score;
@@ -55,7 +57,7 @@ for (const page of PAGES) {
   }
 }
 
-const table = [['Page', ...Object.keys(LOWEST), 'layout shift'], Array(6).fill('---'), ...rows]
+const table = [['Page', 'performance', ...Object.keys(LOWEST), 'layout shift'], Array(6).fill('---'), ...rows]
   .map((row) => `| ${row.join(' | ')} |`)
   .join('\n');
 const summary = `## Lighthouse\n\n${table}\n\n${problems.map((problem) => `- ${problem}`).join('\n') || 'Every result is within its limit.'}\n`;
