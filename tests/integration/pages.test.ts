@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { about, contact, drafts, published, site, skills, story, words, work, writing } from '../shared/content';
+import { SLOW, SMALL_SCREEN } from '../../src/lib/site/light-version';
 import { exists, files, open, pages, read, target, transferSize } from './site';
 
 const PAGES = ['index.html', 'blog/index.html', '404.html', ...published.map((post) => `blog/${post.id}/index.html`)];
@@ -42,10 +43,9 @@ describe('the home page', () => {
       site.name, ...site.profiles.map((profile) => profile.label),
       story.introduction, story.invitation, ...story.steps.flatMap((step) => [step.title, step.text]),
       ...work.flatMap((item) => [
-        item.title, item.result.headline, item.result.detail, item.summary,
-        ...item.facts.flatMap((fact) => [fact.label, fact.text]),
+        item.title, item.role, item.result.headline, item.result.detail, item.context, item.decision, item.outcome,
       ]),
-      about.title, ...about.paragraphs, about.pathTitle,
+      about.heading, about.title, ...about.paragraphs, about.pathTitle,
       ...about.path.flatMap((step) => [String(step.year), step.title, step.text]),
       ...(about.quote?.published ? [about.quote.text, about.quote.source] : []),
       skills.title, ...skills.groups.flatMap((group) => [group.label, group.items.join(', ')]),
@@ -54,6 +54,7 @@ describe('the home page', () => {
       contact.lines.join(' '),
     ];
     expect(expected.length).toBeGreaterThan(40);
+    for (const label of ['Context', 'Decision', 'Outcome']) expect(text.split(label).length - 1).toBe(work.length);
     for (const sentence of expected) expect(text).toContain(words(sentence));
   });
 
@@ -71,12 +72,14 @@ describe('the home page', () => {
 
 describe('the script that chooses a version', () => {
   const script = open('index.html').querySelector('script:not([type]):not([src])')!.textContent;
-  const run = (saved: string) => {
+  const run = (saved: string | null, { time = 300, small = false } = {}) => {
     const root = open('index.html').documentElement;
     let fail = (_event: object): void => {};
     new Function('window', script)({
       localStorage: { getItem: () => saved }, navigator: {}, document: { documentElement: root },
       addEventListener: (_type: string, listener: typeof fail) => (fail = listener),
+      performance: { now: () => time },
+      matchMedia: (query: string) => ({ matches: small && query === SMALL_SCREEN }),
     });
     return { classes: () => root.className, fail };
   };
@@ -86,10 +89,30 @@ describe('the script that chooses a version', () => {
     expect(run('on').classes()).toBe('lite');
   });
 
+  it('keeps the light version for slow starts and very small screens', () => {
+    expect(run(null).classes()).toBe('');
+    expect(run(null, { time: SLOW.startMs + 1 }).classes()).toBe('lite');
+    expect(run('off', { small: true }).classes()).toBe('lite');
+  });
+
   it('returns to the light version when a script fails to load', () => {
     const page = run('off');
     page.fail({ target: { tagName: 'SCRIPT' } });
     expect(page.classes()).toBe('lite no-js');
+  });
+});
+
+describe('styles', () => {
+  const styles = files().filter((file) => file.endsWith('.css')).map(read).join('');
+
+  it('work in browsers from 2022, which have no nesting or range queries', () => {
+    expect(styles.length).toBeGreaterThan(5000);
+    expect(styles).not.toContain('&');
+    expect(styles).not.toMatch(/@media[^{]*[<>]/);
+  });
+
+  it('include rules for printing', () => {
+    expect(styles).toContain('@media print');
   });
 });
 

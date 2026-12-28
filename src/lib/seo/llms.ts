@@ -19,7 +19,7 @@ export function llmsTxt({ site, work, skills, posts, home, blog }: LlmsContent):
     `${site.role} at ${site.employer}, based in ${site.location}.`,
     section(
       'Selected work',
-      work.map((item) => `- [${item.title}](${home}#work): ${item.result.headline}. ${item.summary}`),
+      work.map((item) => `- [${item.title}](${home}#work): ${item.result.headline}. ${item.context} ${item.decision} ${item.outcome}`),
     ),
     section('Skills', skills.groups.map((group) => `- ${group.label}: ${group.items.join(', ')}`)),
     section('Certifications and awards', skills.recognition.map((item) => `- ${item.title} (${item.when})`)),

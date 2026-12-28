@@ -31,6 +31,10 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with: { name: coverage, path: coverage, if-no-files-found: ignore }
+      - name: Keep the tested files for publishing
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v5
+        with: { path: dist }
 
   mutation:
     name: Mutation tests
@@ -48,7 +52,7 @@ jobs:
         with: { name: mutation, path: reports/mutation, if-no-files-found: ignore }
 
   browser:
-    name: Browser tests at eight screen sizes
+    name: Browser tests at eight screen sizes, and in Safari's engine
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -56,7 +60,7 @@ jobs:
       - uses: actions/setup-node@v7
         with: { node-version: 22, cache: npm }
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps chromium webkit
       - run: npm run test:e2e
       - uses: actions/upload-artifact@v7
         if: failure()
@@ -69,15 +73,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
-      contents: read
       pages: write
       id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: withastro/action@v6
-        with: { node-version: 22 }
+      # These are the files that the integration tests checked, not a second build.
       - id: deploy
         uses: actions/deploy-pages@v5

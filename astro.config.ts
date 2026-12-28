@@ -12,5 +12,7 @@ export default defineConfig({
   trailingSlash: 'always',
   outDir: process.env.OUT_DIR ?? './dist',
   integrations: [mdx(), sitemap()],
+  // Styles are rewritten for browsers from 2022, which lack newer features such as nesting.
+  vite: { build: { cssTarget: ['chrome100', 'edge100', 'firefox100', 'safari15'] } },
   markdown: { shikiConfig: { theme: 'github-dark-high-contrast' } },
 });

@@ -78,9 +78,9 @@ test('each story caption is readable when its turn comes', async ({ page }) => {
 test('every section can be reached from the header', async ({ page }) => {
   await visit(page);
   const links = page.getByRole('navigation', { name: 'Main' }).getByRole('link');
-  await expect(links).toHaveText(['Work', 'Path', 'Writing', 'Contact']);
+  await expect(links).toHaveText(['Work', 'About', 'Writing', 'Contact']);
   for (const link of await links.all()) await expect(link).toBeInViewport({ ratio: 1 });
-  for (const [name, section] of [['Work', '#work'], ['Path', '#path'], ['Contact', '#contact']] as const) {
+  for (const [name, section] of [['Work', '#work'], ['About', '#about'], ['Contact', '#contact']] as const) {
     await page.locator('nav').getByRole('link', { name }).click();
     await expect(page.locator(section)).toBeInViewport();
   }

@@ -99,6 +99,17 @@ describe('the opening scene', () => {
     expect(scene().innerHTML).toBe(drawing({ seconds: 0.3 }));
   });
 
+  it('draws again after a visit to the light version, even if nothing else changed', () => {
+    startHero({ matches: true });
+    frame(1000);
+    document.documentElement.classList.add('lite');
+    frame(1016);
+    for (const caption of captions()) caption.removeAttribute('style');
+    document.documentElement.classList.remove('lite');
+    frame(1032);
+    expect(captions().map((c) => c.style.opacity)).toEqual(['1', '0', '0', '0', '0']);
+  });
+
   it('rests while it is off the screen, hidden or replaced by the light version', () => {
     startHero({ matches: false });
     seen(false);

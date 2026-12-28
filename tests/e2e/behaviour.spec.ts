@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { posts, story } from '../shared/content';
-import { watchRequests, sceneReady, scrollPage, visit } from './helpers';
+import { overflow, watchRequests, sceneReady, scrollPage, visit } from './helpers';
 
 test('one request travels down the page and arrives', async ({ page }) => {
   const errors = await visit(page);
@@ -108,6 +108,10 @@ test('a post can be opened and read', async ({ page }) => {
   await page.getByRole('link', { name: post!.title }).first().click();
   await expect(page).toHaveURL(new RegExp(`/blog/${post!.id}/$`));
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(post!.title);
+  // Link previews get the post's date, and a picture that exists.
+  const meta = (name: string) => page.locator(`meta[property="${name}"]`).getAttribute('content');
+  expect(new Date((await meta('article:published_time'))!).getFullYear()).toBeGreaterThan(2020);
+  expect((await page.request.get((await meta('og:image'))!.replace(/^https:\/\/[^/]+/, ''))).ok()).toBe(true);
   await page.getByRole('link', { name: 'All writing', exact: true }).click();
   await expect(page).toHaveURL(/\/blog\/$/);
 });
@@ -150,4 +154,70 @@ test('if the page script fails to load, visitors get the light version', async (
   for (const still of await page.locator('.still').all()) await expect(still).toBeVisible();
   for (const caption of await page.locator('.caption h2').all()) await expect(caption).toBeVisible();
   await expect(page.locator('.version-switch').first()).toBeHidden();
+});
+
+test('switching to the light version and back redraws the opening', async ({ page }) => {
+  await visit(page);
+  await sceneReady(page);
+  await scrollPage(page, 1e6);
+  await page.getByRole('button', { name: 'Use the light version' }).last().click();
+  await page.getByRole('button', { name: 'Use the full version' }).last().click();
+  // Back at the end of the story, only the last caption may show.
+  const end = await page.locator('#story').evaluate((story) => story.clientHeight - innerHeight);
+  await scrollPage(page, end);
+  await expect(page.locator('.caption').last()).toHaveCSS('opacity', '1');
+  await expect(page.locator('.caption.opening')).toHaveCSS('opacity', '0');
+});
+
+test('a slow first load gets the light version', async ({ page }) => {
+  await page.addInitScript(() => (performance.now = () => 9000));
+  await visit(page);
+  await expect(page.locator('html')).toHaveClass(/lite/);
+  await expect(page.locator('.still').first()).toBeVisible();
+});
+
+test.describe('on a very small screen', () => {
+  // A 1280 by 1024 screen at 400% zoom.
+  test.use({ viewport: { width: 320, height: 256 } });
+  test('all of the text can be reached by scrolling', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('light-version', 'off'));
+    await visit(page);
+    await expect(page.locator('html')).toHaveClass(/lite/);
+    expect(await overflow(page)).toBe(0);
+    await expect(page.locator('#story')).toHaveCSS('position', 'relative');
+    await expect(page.locator('.stage')).toHaveCSS('position', 'static');
+    const name = (await page.locator('h1').boundingBox())!;
+    expect(name.y).toBeGreaterThanOrEqual(60);
+    for (const caption of await page.locator('.caption p').all()) {
+      await caption.scrollIntoViewIfNeeded();
+      await expect(caption).toBeInViewport({ ratio: 1 });
+    }
+  });
+});
+
+test('zooming in until the screen is very small changes to the light version', async ({ page }) => {
+  await visit(page);
+  await sceneReady(page);
+  await page.setViewportSize({ width: 320, height: 256 });
+  await expect(page.locator('html')).toHaveClass(/lite/);
+});
+
+test('printing uses the light version and fits the paper', async ({ page }) => {
+  await visit(page);
+  await sceneReady(page);
+  await page.evaluate(() => dispatchEvent(new Event('beforeprint')));
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.locator('html')).toHaveClass(/lite/);
+  await expect(page.locator('header')).toHaveCSS('position', 'static');
+  await expect(page.locator('.version-switch').first()).toBeHidden();
+  await expect(page.locator('#scene')).toBeHidden();
+  await expect(page.locator('.still').first()).toBeVisible();
+  expect(await overflow(page)).toBe(0);
+  for (const heading of await page.locator('.fit').all()) {
+    const { x, width } = (await heading.boundingBox())!;
+    expect(x + width).toBeLessThanOrEqual(page.viewportSize()!.width);
+  }
+  await page.emulateMedia({ media: 'screen' });
+  await page.evaluate(() => dispatchEvent(new Event('afterprint')));
+  await expect(page.locator('html')).not.toHaveClass(/lite/);
 });

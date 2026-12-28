@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { find } from '../../../src/client/dom';
+import { SMALL_SCREEN } from '../../../src/lib/site/light-version';
 import { buildPage, measure, scrollPage, setScreen } from './page';
 
 const startHero = vi.hoisted(() => vi.fn());
@@ -125,6 +126,101 @@ describe('when the animation fails to start', () => {
     switches()[0]!.click();
     expect(document.documentElement.classList.contains('lite')).toBe(true);
     expect(reload).not.toHaveBeenCalled();
+  });
+});
+
+describe('very small screens', () => {
+  const small = () => queries.find(({ query }) => query === SMALL_SCREEN)!;
+
+  it('change to the light version when the window shrinks, without saving it', async () => {
+    await start();
+    small().matches = true;
+    small().listeners[0]!();
+    expect(document.documentElement.classList.contains('lite')).toBe(true);
+    expect(localStorage.getItem('light-version')).toBeNull();
+    expect(find('.caption').hasAttribute('style')).toBe(false);
+  });
+
+  it('leave the page alone when the window grows again', async () => {
+    await start({ light: true });
+    small().listeners[0]!();
+    expect(document.documentElement.classList.contains('lite')).toBe(true);
+    expect(startHero).not.toHaveBeenCalled();
+  });
+
+  it('keep the full version when the query changes but does not match', async () => {
+    await start();
+    small().listeners[0]!();
+    expect(document.documentElement.classList.contains('lite')).toBe(false);
+  });
+});
+
+describe('printing', () => {
+  const light = () => document.documentElement.classList.contains('lite');
+
+  it('uses the light version, then returns to the full one', async () => {
+    await start();
+    find('.caption').style.opacity = '0';
+    listeners.beforeprint!.listener();
+    expect(light()).toBe(true);
+    expect(find('.caption').hasAttribute('style')).toBe(false);
+    listeners.afterprint!.listener();
+    expect(light()).toBe(false);
+    expect(localStorage.getItem('light-version')).toBeNull();
+    listeners.afterprint!.listener();
+    expect(light()).toBe(false);
+  });
+
+  it('leaves the light version as it is', async () => {
+    await start({ light: true });
+    listeners.beforeprint!.listener();
+    listeners.afterprint!.listener();
+    expect(light()).toBe(true);
+    expect(startHero).not.toHaveBeenCalled();
+  });
+
+  it('does not switch to the full version after a print that began in the light one', async () => {
+    await start();
+    listeners.beforeprint!.listener();
+    listeners.afterprint!.listener();
+    switches()[0]!.click();
+    listeners.beforeprint!.listener();
+    listeners.afterprint!.listener();
+    expect(light()).toBe(true);
+  });
+});
+
+describe('a slow first load', () => {
+  const light = () => document.documentElement.classList.contains('lite');
+  const startAfter = async (milliseconds: number) => {
+    vi.spyOn(performance, 'now').mockReturnValue(milliseconds);
+    await start();
+  };
+
+  it('gets the light version, without saving it', async () => {
+    await startAfter(6001);
+    expect(light()).toBe(true);
+    expect(startHero).not.toHaveBeenCalled();
+    expect(portrait()).toBe('small.webp');
+    expect(localStorage.getItem('light-version')).toBeNull();
+  });
+
+  it('gets the full version when it is just in time', async () => {
+    await startAfter(6000);
+    expect(light()).toBe(false);
+    expect(startHero).toHaveBeenCalledOnce();
+  });
+
+  it('gets the full version when the visitor chose it', async () => {
+    localStorage.setItem('light-version', 'off');
+    await startAfter(60_000);
+    expect(light()).toBe(false);
+  });
+
+  it('gets the light version when storage is blocked', async () => {
+    vi.stubGlobal('localStorage', { getItem: () => { throw new Error('blocked'); } });
+    await startAfter(6001);
+    expect(light()).toBe(true);
   });
 });
 

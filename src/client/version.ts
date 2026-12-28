@@ -14,6 +14,15 @@ export function clearCaptionStyles(): void {
   }
 }
 
+/** What the visitor chose earlier, if anything. */
+export function savedChoice(): string | null {
+  try {
+    return localStorage.getItem(STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
 export function onVersionChange(changed: () => void): void {
   for (const button of document.querySelectorAll<HTMLButtonElement>('.version-switch')) {
     button.addEventListener('click', () => {

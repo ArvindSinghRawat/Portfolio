@@ -9,7 +9,7 @@ const site: Site = {
   topics: ['Java', 'Kafka'],
   profiles: [{ label: 'GitHub', url: 'https://example.com/ada' }, { label: 'LinkedIn', url: 'https://example.com/in' }],
 };
-const work = { title: 'Moved a system', result: { headline: 'Faster', detail: '-' }, summary: 'It was slow.' } as Work;
+const work = { title: 'Moved a system', result: { headline: 'Faster', detail: '-' }, context: 'It was slow.', decision: 'We split it.', outcome: 'Now it is fast.' } as Work;
 const skills: Skills = {
   title: '-', groups: [{ label: 'Cloud', items: ['AWS', 'GCP'] }, { label: 'Data', items: ['Redis'] }],
   recognitionTitle: '-', recognition: [{ title: 'Prize', when: '2021' }, { title: 'Award', when: '2022' }],
@@ -37,8 +37,8 @@ it('llms.txt follows the llmstxt.org layout', () => {
 
     ## Selected work
 
-    - [Moved a system](https://example.com/#work): Faster. It was slow.
-    - [Second](https://example.com/#work): Faster. It was slow.
+    - [Moved a system](https://example.com/#work): Faster. It was slow. We split it. Now it is fast.
+    - [Second](https://example.com/#work): Faster. It was slow. We split it. Now it is fast.
 
     ## Skills
 

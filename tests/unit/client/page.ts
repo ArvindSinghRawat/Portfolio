@@ -17,14 +17,16 @@ export function measure(selector: string, { left = 0, top = 0, width = 0, height
 export function setScreen(width: number, height: number, wide: boolean, calm = false) {
   vi.stubGlobal('innerWidth', width);
   vi.stubGlobal('innerHeight', height);
-  const lists: { query: string; listeners: (() => void)[] }[] = [];
+  const lists: { query: string; matches: boolean; listeners: (() => void)[] }[] = [];
   vi.stubGlobal('matchMedia', (query: string) => {
-    const listeners: (() => void)[] = [];
-    lists.push({ query, listeners });
-    return {
+    const list = {
+      query,
       matches: query === '(prefers-reduced-motion: reduce)' ? calm : query.includes('821px') && wide,
-      addEventListener: (type: string, listener: () => void) => type === 'change' && listeners.push(listener),
+      listeners: [] as (() => void)[],
+      addEventListener: (type: string, listener: () => void) => type === 'change' && list.listeners.push(listener),
     };
+    lists.push(list);
+    return list;
   });
   return lists;
 }

@@ -38,7 +38,7 @@ Every pull request runs all of these. The site is published from `main` only whe
 | `npm run test:coverage` | Unit tests, with at least 85% coverage |
 | `npm run test:integration` | The built site: links, drafts, search files, and the light version's 50 KB limit |
 | `npm run test:mutation` | Mutation tests with Stryker, with a score of at least 90% |
-| `npm run test:e2e` | Layout, behaviour and accessibility in a browser at eight screen sizes |
+| `npm run test:e2e` | Layout, behaviour and accessibility in a browser at eight screen sizes, and in Safari's engine at two (Safari's engine runs on GitHub only, unless you run `npx playwright install webkit`) |
 
 The tests read their expected text from `src/content`, so rewording the site or adding a post never fails them.
 
@@ -50,6 +50,20 @@ The drawings in `tests/unit/drawings` are the approved ones. After changing a dr
 - `src/client` connects that logic to the browser.
 - `src/components`, `src/layouts` and `src/pages` are the markup and styles.
 
-Pages are built as the light version, which works without JavaScript. A short script in the page head switches capable devices to the full version before anything is shown. Data saver, a slow connection, or 2 GB of memory or less keeps the light version, and visitors can switch either way. If a script fails to load, the page goes back to the light version.
+Pages are built as the light version, which works without JavaScript. A short script in the page head switches capable devices to the full version before anything is shown. These keep the light version:
+
+- Data saver, a slow connection, or 2 GB of memory or less. Only Chrome and browsers built on it report these; Safari and Firefox do not.
+- A slow first load, in every browser: the page head taking more than 2.5 seconds to arrive, or the page taking more than 6 seconds to be ready.
+- A very small screen, such as a desktop window at 400% zoom.
+- Printing.
+- A script that fails to load.
+
+Visitors can switch either way, and their choice is remembered. The limits are in `src/lib/site/light-version.ts`.
+
+Styles are rewritten at build time for browsers from 2022 onwards.
+
+A post's date is written as `date: 2026-12-27`. The build stops if it is missing or in another form. A post can name its own picture for link previews with `picture: previews/name.png`, a 1200 by 630 file in `public`. Without one, the shared picture is used.
+
+On GitHub, the files that are published are the same files that the integration tests checked.
 
 After changing the opening, run `npm run build`, `npm run preview` and then `node scripts/social-image.mjs` to update the picture shown when the site is shared.
