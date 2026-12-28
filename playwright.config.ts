@@ -31,5 +31,8 @@ export default defineConfig({
     { name: 'tablet', use: screen(768, 1024, true) },
     { name: 'laptop', use: screen(1366, 768) },
     { name: 'desktop', use: screen(1920, 1080) },
+    // Safari's engine, which every browser on an iPhone uses.
+    { name: 'Safari phone', use: { ...screen(390, 664, true), browserName: 'webkit' } },
+    { name: 'Safari laptop', use: { ...screen(1366, 768), browserName: 'webkit' } },
   ],
 });

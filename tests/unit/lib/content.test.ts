@@ -33,11 +33,11 @@ const valid = {
   },
   storySchema: { introduction: 'A', invitation: 'B', drawing: 'C', steps: Array(4).fill({ title: 'D', text: 'E' }) },
   workSchema: {
-    order: 1, title: 'A', result: { headline: 'B', detail: 'C' }, summary: 'D', artwork: 'latency', drawing: 'E',
-    tone: 'dark', facts: [{ label: 'F', text: 'G' }],
+    order: 1, title: 'A', result: { headline: 'B', detail: 'C' }, artwork: 'latency', drawing: 'E',
+    tone: 'dark', role: 'F', context: 'G', decision: 'H', outcome: 'I',
   },
   aboutSchema: {
-    title: 'A', portrait: 'B', paragraphs: ['C'], quote: { published: false, text: 'D', source: 'E' }, pathTitle: 'F',
+    heading: 'Z', title: 'A', portrait: 'B', paragraphs: ['C'], quote: { published: false, text: 'D', source: 'E' }, pathTitle: 'F',
     path: Array(5).fill({ year: 2026, title: 'G', text: 'H' }),
   },
   skillsSchema: {
@@ -45,7 +45,9 @@ const valid = {
   },
   writingSchema: { title: 'A', description: 'B', planned: [{ title: 'C' }, { title: 'D', summary: 'E' }] },
   contactSchema: { lines: ['A', 'B'] },
-  postSchema: { title: 'A', description: 'B', date: '2026-12-27', tags: ['C'], draft: true },
+  postSchema: {
+    title: 'A', description: 'B', date: new Date('2026-12-27'), tags: ['C'], draft: true, picture: 'previews/a.png',
+  },
 } satisfies Record<keyof typeof schemas & `${string}Schema`, unknown>;
 type Name = keyof typeof valid;
 
@@ -58,7 +60,7 @@ describe('content rules', () => {
     expect(schemas[name].safeParse(valid[name]).error).toBeUndefined();
     expect(schemas[name].safeParse({ ...valid[name], typo: 1 }).success).toBe(false);
     for (const field of Object.keys(valid[name])) {
-      if (['quote', 'tags', 'draft'].includes(field)) continue;
+      if (['quote', 'tags', 'draft', 'picture'].includes(field)) continue;
       expect(complaint(name, { [field]: undefined })).toBe(field);
     }
   });
@@ -75,8 +77,7 @@ describe('content rules', () => {
     ['workSchema', { order: 1.5 }, 'order'],
     ['workSchema', { artwork: 'rocket' }, 'artwork'],
     ['workSchema', { tone: 'green' }, 'tone'],
-    ['workSchema', { facts: [] }, 'facts'],
-    ['workSchema', { facts: [{ label: 'x' }] }, 'facts.0.text'],
+    ['workSchema', { outcome: ' ' }, 'outcome'],
     ['workSchema', { result: {} }, 'result.headline'],
     ['aboutSchema', { paragraphs: [] }, 'paragraphs'],
     ['aboutSchema', { quote: { text: 'x', source: 'y' } }, 'quote.published'],
@@ -91,6 +92,10 @@ describe('content rules', () => {
     ['contactSchema', { lines: ['one'] }, 'lines'],
     ['postSchema', { description: 'x'.repeat(201) }, 'description'],
     ['postSchema', { date: 'soon' }, 'date'],
+    ['postSchema', { date: '05/01/2030' }, 'date'],
+    ['postSchema', { date: null }, 'date'],
+    ['postSchema', { date: 0 }, 'date'],
+    ['postSchema', { picture: '' }, 'picture'],
   ])('%s refuses %j', (name, change, field) => {
     expect(complaint(name, change)).toBe(field);
   });
@@ -101,8 +106,13 @@ describe('content rules', () => {
     for (const tone of ['light', 'dark', 'blue']) expect(complaint('workSchema', { tone })).toBeUndefined();
   });
 
+  it('explains how to write a date', () => {
+    const { error } = schemas.postSchema.safeParse({ ...valid.postSchema, date: null });
+    expect(error?.issues[0]?.message).toBe('Write the date as year-month-day, for example 2026-12-27');
+  });
+
   it('treats a post as published and untagged unless told otherwise', () => {
-    expect(schemas.postSchema.parse({ title: ' A ', description: 'B', date: '2026-12-27' })).toEqual({
+    expect(schemas.postSchema.parse({ title: ' A ', description: 'B', date: new Date('2026-12-27') })).toEqual({
       title: 'A', description: 'B', date: new Date('2026-12-27'), tags: [], draft: false,
     });
   });

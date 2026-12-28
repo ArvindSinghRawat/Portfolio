@@ -1,6 +1,6 @@
 ---
 import { render, type CollectionEntry } from 'astro:content';
-import { load, loadPosts, minutes } from '../../content/load';
+import { load, loadPosts, minutes, picture } from '../../content/load';
 import Base from '../../layouts/Base.astro';
 import { formatDate } from '../../lib/content/posts';
 import { postData } from '../../lib/seo/structured-data';
@@ -22,7 +22,7 @@ const url = new URL(Astro.url.pathname, Astro.site).href;
 const all = withBase('blog/', base);
 ---
 
-<Base title={`${post.data.title} | ${site.name}`} description={post.data.description} type="article" data={postData(site, home, post.data, url)} hidden={post.data.draft} plain>
+<Base title={`${post.data.title} | ${site.name}`} description={post.data.description} type="article" data={postData(site, home, post.data, url)} hidden={post.data.draft} picture={picture(post)} published={post.data.date} plain>
   <article>
     <p><a href={all}>All writing</a></p>
     <h1>{post.data.title}</h1>

@@ -2,10 +2,11 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { Window } from 'happy-dom';
+import { pagesAddress } from '../../src/lib/site/address';
 
 const DIST = join(import.meta.dirname, '../../dist');
-export const ORIGIN = 'https://arvindsinghrawat.github.io';
-export const BASE = '/Portfolio/';
+// The same rule as astro.config.ts, so the tests follow the repository if it is renamed.
+export const { site: ORIGIN, base: BASE } = pagesAddress(process.env.GITHUB_REPOSITORY ?? 'ArvindSinghRawat/Portfolio');
 export const HOME = ORIGIN + BASE;
 
 export const read = (path: string): string => readFileSync(join(DIST, path), 'utf8');

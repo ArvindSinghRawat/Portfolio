@@ -11,7 +11,7 @@ const { name, plain } = Astro.props;
 const home = withBase('', import.meta.env.BASE_URL);
 const links = [
   { label: 'Work', href: `${home}#work` },
-  { label: 'Path', href: `${home}#path` },
+  { label: 'About', href: `${home}#about` },
   { label: 'Writing', href: withBase('blog/', import.meta.env.BASE_URL) },
   { label: 'Contact', href: `${home}#contact` },
 ];
@@ -52,6 +52,10 @@ const links = [
     .name span { display: none; }
     .name svg { display: block; }
     .name { min-width: 44px; }
+  }
+  @media print {
+    header { position: static; }
+    nav { display: none; }
   }
   @media (max-width: 820px) {
     header { font-size: 15px; }

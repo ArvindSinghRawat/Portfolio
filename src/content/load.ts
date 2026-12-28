@@ -1,4 +1,6 @@
 /** Reads the content files for pages and components. */
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { getCollection, getEntry, type CollectionEntry } from 'astro:content';
 import { readingMinutes, visiblePosts } from '../lib/content/posts';
 
@@ -17,3 +19,12 @@ export const loadPosts = async () =>
   visiblePosts(await getCollection('blog'), import.meta.env.DEV || process.env.INCLUDE_DRAFTS === 'true');
 
 export const minutes = (post: CollectionEntry<'blog'>) => readingMinutes(post.body ?? '');
+
+/** The post's own preview picture, if it names one. A name with no file stops the build. */
+export function picture(post: CollectionEntry<'blog'>): string | undefined {
+  const file = post.data.picture;
+  if (file && !existsSync(join(process.cwd(), 'public', file))) {
+    throw new Error(`The post "${post.id}" names the picture "${file}", but public/${file} does not exist.`);
+  }
+  return file;
+}

@@ -4,7 +4,6 @@ import { ARTWORK_NAMES } from '../iso/artwork';
 
 const text = z.string().trim().min(1);
 const link = z.strictObject({ label: text, url: z.url({ protocol: /^https$/ }) });
-const fact = z.strictObject({ label: text, text });
 
 export const siteSchema = z.strictObject({
   name: text,
@@ -29,14 +28,17 @@ export const workSchema = z.strictObject({
   order: z.int(),
   title: text,
   result: z.strictObject({ headline: text, detail: text }),
-  summary: text,
+  role: text,
   artwork: z.enum(ARTWORK_NAMES),
   drawing: text,
   tone: z.enum(['light', 'dark', 'blue']),
-  facts: z.array(fact).min(1),
+  context: text,
+  decision: text,
+  outcome: text,
 });
 
 export const aboutSchema = z.strictObject({
+  heading: text,
   title: text,
   portrait: text,
   paragraphs: z.array(text).min(1),
@@ -63,7 +65,9 @@ export const contactSchema = z.strictObject({ lines: z.array(text).length(2) });
 export const postSchema = z.strictObject({
   title: text,
   description: text.max(200),
-  date: z.coerce.date(),
+  date: z.date({ error: 'Write the date as year-month-day, for example 2026-12-27' }),
+  /** A file in the public folder, shown when the post's link is shared. */
+  picture: text.optional(),
   tags: z.array(text).default([]),
   draft: z.boolean().default(false),
 });

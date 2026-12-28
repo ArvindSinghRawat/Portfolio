@@ -3,19 +3,17 @@ title: A retail monolith, taken apart
 result:
   headline: Released and scaled one service at a time
   detail: For retail agents across the globe
-summary: >-
-  The old system was wired together in XML, which hid how a request moved and made debugging
-  slow. Splitting it into microservices made each step traceable, and changes could ship
-  without redeploying everything.
+role: Software Engineer, HashedIn
 artwork: monolith
 drawing: Requests moving along a belt into a building beside two data stores
 tone: light
-facts:
-  - label: Role
-    text: Software Engineer, HashedIn
-  - label: My part
-    text: New services and APIs, and the events and data that move between them
-  - label: Scaling
-    text: Onboarding and transactions now grow separately, because their load is different
-  - label: Cost
-    text: Running the old and new systems side by side during the move
+# Every case study has these three parts.
+context: >-
+  The old system was wired together in XML, which hid how a request moved and made debugging slow.
+decision: >-
+  Split it into microservices. My part was the new services and APIs, and the events and data
+  that move between them. The cost was running the old and new systems side by side during the
+  move.
+outcome: >-
+  Each step is traceable, and changes ship without redeploying everything. Onboarding and
+  transactions now grow separately, because their load is different.

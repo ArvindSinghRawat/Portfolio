@@ -53,7 +53,9 @@ export function startHero(calm: { readonly matches: boolean }): void {
 
   const tick = (time: number): void => {
     requestAnimationFrame(tick);
-    if (visible && !isLight()) draw(time);
+    // The light version resets the captions, so the first frame after it must always be drawn.
+    if (isLight()) drawn = '';
+    else if (visible) draw(time);
   };
 
   new IntersectionObserver((entries) => {

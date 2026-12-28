@@ -3,21 +3,17 @@ title: Observability, built from the ground up
 result:
   headline: 5+ teams, traced together
   detail: Each runs several applications, with microservices of their own
-summary: >-
-  Monitoring was minimal, and finding a fault meant reading logs. I brought in metrics and
-  tracing beside those logs, then won over at least five teams upstream and downstream, so
-  that a trace no longer stopped at our boundary.
+role: Software Engineer Master, 2025 to 2026
 artwork: latency
 drawing: Columns of different heights with one slow column marked in blue
 tone: dark
-facts:
-  - label: Chose
-    text: Grafana Enterprise, with Tempo for traces and Mimir for metrics scraped by Prometheus
-  - label: Logs
-    text: ELK, instead of Loki
-  - label: Convinced
-    text: Other teams to add OpenTelemetry, by explaining it, nudging, and staying with it
-  - label: Tried
-    text: Pyroscope for profiling, which we explored but used little
-  - label: Role
-    text: Software Engineer Master, 2025 to 2026
+# Every case study has these three parts.
+context: >-
+  Monitoring was minimal, and finding a fault meant reading logs.
+decision: >-
+  I brought in metrics and tracing beside those logs, on Grafana Enterprise, with Tempo for
+  traces and Mimir for metrics scraped by Prometheus. Logs stayed in ELK, instead of Loki. We
+  explored Pyroscope for profiling, but used it little.
+outcome: >-
+  I explained OpenTelemetry to other teams, nudged, and stayed with it. At least five teams,
+  upstream and downstream, added it, so a trace no longer stops at our boundary.

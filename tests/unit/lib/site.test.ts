@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { pagesAddress, withBase } from '../../../src/lib/site/address';
-import { chooseVersion, chooseVersionScript, STORAGE_KEY } from '../../../src/lib/site/light-version';
+import { chooseVersion, chooseVersionScript, SLOW, SMALL_SCREEN, STORAGE_KEY } from '../../../src/lib/site/light-version';
 
 describe('the address on GitHub Pages', () => {
   it('uses a folder for an ordinary repository', () => {
@@ -29,6 +29,9 @@ interface Options {
   connection?: { saveData?: boolean; effectiveType?: string };
   deviceMemory?: number;
   reducedData?: boolean;
+  smallScreen?: boolean;
+  /** Milliseconds since the visit began. */
+  time?: number;
 }
 
 /** Runs the choice, and returns the classes that it removed. */
@@ -36,7 +39,7 @@ function choose(options: Options): string[] {
   return run(options).removed;
 }
 
-function run({ saved = null, blocked, connection, deviceMemory, reducedData = false }: Options) {
+function run({ saved = null, blocked, connection, deviceMemory, reducedData = false, smallScreen = false, time = 300 }: Options) {
   const removed: string[] = [];
   const added: string[] = [];
   const listeners: { type: string; capture: boolean; listener: (event: { target: unknown }) => void }[] = [];
@@ -47,7 +50,10 @@ function run({ saved = null, blocked, connection, deviceMemory, reducedData = fa
   chooseVersion(
     {
       localStorage: { getItem },
-      matchMedia: (query) => ({ matches: query === '(prefers-reduced-data: reduce)' && reducedData }),
+      matchMedia: (query) => ({
+        matches: (query === '(prefers-reduced-data: reduce)' && reducedData) || (query === 'small' && smallScreen),
+      }),
+      performance: { now: () => time },
       navigator: { ...(connection && { connection }), ...(deviceMemory && { deviceMemory }) },
       document: {
         documentElement: {
@@ -57,6 +63,8 @@ function run({ saved = null, blocked, connection, deviceMemory, reducedData = fa
       addEventListener: (type, listener, capture) => void listeners.push({ type, listener, capture }),
     },
     STORAGE_KEY,
+    'small',
+    2500,
   );
   expect(getItem).toHaveBeenCalledWith('light-version');
   return { removed, added, listeners };
@@ -73,6 +81,11 @@ describe('choosing the light version', () => {
     ['a slow 2G connection', { connection: { effectiveType: 'slow-2g' } }, LIGHT],
     ['2 GB of memory', { deviceMemory: 2 }, LIGHT],
     ['a request for less data', { reducedData: true }, LIGHT],
+    ['a slow start', { time: 2501 }, LIGHT],
+    ['a start just in time', { time: 2500 }, FULL],
+    ['a slow start, but a saved choice of full', { time: 9000, saved: 'off' }, FULL],
+    ['a very small screen', { smallScreen: true }, LIGHT],
+    ['a very small screen, even with a saved choice of full', { smallScreen: true, saved: 'off' }, LIGHT],
     ['blocked storage', { blocked: true }, FULL],
     ['a saved choice of light', { saved: 'on' }, LIGHT],
     ['a saved choice of full on a small device', { saved: 'off', deviceMemory: 1 }, FULL],
@@ -103,5 +116,7 @@ describe('when a script fails to load', () => {
 it('turns the choice into a script that runs straight away', () => {
   const script = chooseVersionScript();
   expect(script).toMatch(/^\(function chooseVersion\(/);
-  expect(script.endsWith(')(window,"light-version")')).toBe(true);
+  expect(script.endsWith(`)(window,"light-version","${SMALL_SCREEN}",2500)`)).toBe(true);
+  expect(SMALL_SCREEN).toBe('(max-width: 599px) and (max-height: 480px), (max-height: 340px)');
+  expect(SLOW).toEqual({ startMs: 2500, loadMs: 6000 });
 });
