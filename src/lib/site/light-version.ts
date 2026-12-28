@@ -21,17 +21,28 @@ interface VisitorDevice {
   matchMedia: (query: string) => { matches: boolean };
   navigator: { connection?: { saveData?: boolean; effectiveType?: string }; deviceMemory?: number };
   performance: { now: () => number };
-  document: { documentElement: { classList: Pick<DOMTokenList, 'add' | 'remove'> } };
+  document: {
+    documentElement: { classList: Pick<DOMTokenList, 'add' | 'remove'> };
+    createElement: (tag: 'link') => object;
+    head: { append: (element: never) => void };
+  };
   addEventListener: (type: 'error', listener: (event: { target: unknown }) => void, capture: boolean) => void;
 }
 
 /**
  * Pages are built as the light version. This runs in the head, before anything is painted, and
- * switches capable devices to the full site.
+ * switches capable devices to the full site. Those also start fetching the web font here, so that
+ * it arrives before the text is shown. The light version never fetches it.
  *
  * It is copied into the page as text, so it must not use anything from outside its own body.
  */
-export function chooseVersion(device: VisitorDevice, storageKey: string, smallScreen: string, slowStartMs: number): void {
+export function chooseVersion(
+  device: VisitorDevice,
+  storageKey: string,
+  smallScreen: string,
+  slowStartMs: number,
+  font: string,
+): void {
   let saved: string | null = null;
   try {
     saved = device.localStorage.getItem(storageKey);
@@ -51,6 +62,8 @@ export function chooseVersion(device: VisitorDevice, storageKey: string, smallSc
   classList.remove('no-js');
   if (light) return;
   classList.remove('lite');
+  const preload = { rel: 'preload', as: 'font', type: 'font/woff2', crossOrigin: '', href: font };
+  device.document.head.append(Object.assign(device.document.createElement('link'), preload) as never);
   // The full version needs its script. If a script fails to load, go back to the light version,
   // which is complete without one. Its switch is hidden, because nothing would answer it.
   device.addEventListener(
@@ -63,4 +76,5 @@ export function chooseVersion(device: VisitorDevice, storageKey: string, smallSc
 }
 
 /** The same function as a script for the page head. */
-export const chooseVersionScript = (): string => `(${chooseVersion})(window,${JSON.stringify([STORAGE_KEY, SMALL_SCREEN, SLOW.startMs]).slice(1, -1)})`;
+export const chooseVersionScript = (font: string): string =>
+  `(${chooseVersion})(window,${JSON.stringify([STORAGE_KEY, SMALL_SCREEN, SLOW.startMs, font]).slice(1, -1)})`;

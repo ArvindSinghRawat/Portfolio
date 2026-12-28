@@ -60,7 +60,7 @@ test('a visitor who saves data gets the light version, without the large files',
   await page.waitForLoadState('networkidle');
   await expect(page.locator('html')).toHaveClass(/lite/);
   await expect(page.locator('#scene')).toBeHidden();
-  expect(requests.length).toBeGreaterThan(3);
+  expect(requests.filter((url) => /astro_type_script/.test(url))).toHaveLength(1);
   expect(requests.filter((url) => /woff2|hero|arvind\.webp/.test(url))).toEqual([]);
 });
 

@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { posts } from '../shared/content';
-import { box, overflow, scrollPage, visit } from './helpers';
+import { box, overflow, sceneReady, scrollPage, visit } from './helpers';
 
 // The site is built with drafts here, so every post file has a page.
 const PAGES = ['./', 'blog/', ...posts.map((post) => `blog/${post.id}/`), 'missing/'];
@@ -59,6 +59,25 @@ test('giant lines fill the width of their container', async ({ page }) => {
     expect(fit).toBeLessThanOrEqual(1);
     expect(fit).toBeGreaterThan(0.97);
   }
+});
+
+test('the opening does not move when its script arrives', async ({ page }) => {
+  let release = (): void => {};
+  const held = new Promise<void>((done) => (release = done));
+  await page.route(/astro_type_script[^/]*\.js$/, async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto('./', { waitUntil: 'commit' });
+  await page.locator('#contact').waitFor({ state: 'attached' });
+  await page.evaluate(() => document.fonts.load('900 20px "Archivo Variable"'));
+  const before = [await box(page, 'h1'), await box(page, '.opening p')];
+  release();
+  await sceneReady(page);
+  const after = [await box(page, 'h1'), await box(page, '.opening p')];
+  // The starting size is close, not exact.
+  const slack = page.viewportSize()!.height * 0.02;
+  after.forEach((part, i) => expect(Math.abs(part.y - before[i]!.y)).toBeLessThan(slack));
 });
 
 test('each story caption is readable when its turn comes', async ({ page }) => {

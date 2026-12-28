@@ -20,7 +20,7 @@ describe('giant headings', () => {
     setScreen(1000, 1000, true);
     fitHeadings();
     expect(sizes('h1')).toEqual([`${((100 * 900) / 750) * 0.995}px`]);
-    expect(sizes('h1 span')).toEqual(['', '']);
+    expect(sizes('h1 span')).toEqual(['inherit', 'inherit']);
   });
 
   it('stops the name growing on short screens', () => {
@@ -52,6 +52,21 @@ describe('giant headings', () => {
     fitHeadings();
     expect(sizes('h1 span')).toEqual(first);
     expect(sizes('h1')).toEqual(['100px']);
+  });
+
+  it('reads every heading before it changes any, so the page is laid out once', () => {
+    setScreen(390, 700, false);
+    const spans = [...document.querySelectorAll<HTMLElement>('.fit > span')];
+    const seen: string[][] = [];
+    for (const span of spans) {
+      const { width } = span.getBoundingClientRect();
+      span.getBoundingClientRect = () => {
+        seen.push(spans.map((line) => line.style.fontSize));
+        return new DOMRect(0, 0, width, 0);
+      };
+    }
+    fitHeadings();
+    expect(seen).toEqual(spans.map(() => spans.map(() => 'inherit')));
   });
 
   it('treats sideways phones as wide', () => {

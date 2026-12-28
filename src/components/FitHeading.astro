@@ -8,4 +8,6 @@ const { level, lines } = Astro.props;
 const Tag = `h${level}` as const;
 ---
 
-<Tag class="fit" aria-label={lines.join(' ')}>{lines.map((line) => <><span>{line}</span>{' '}</>)}</Tag>
+<Tag class="fit" aria-label={lines.join(' ')} style={`--letters: ${lines.join(' ').length}`}>
+  {lines.map((line) => <><span style={`--letters: ${line.length}`}>{line}</span>{' '}</>)}
+</Tag>

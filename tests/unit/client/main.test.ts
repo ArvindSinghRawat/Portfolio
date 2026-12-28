@@ -8,6 +8,7 @@ const startHero = vi.hoisted(() => vi.fn());
 vi.mock('../../../src/client/hero', () => ({ startHero }));
 
 let resized: () => void;
+let watched: string[];
 let frames: Map<number, () => void>;
 let lastFrame: number;
 let fontsReady: () => void;
@@ -24,9 +25,18 @@ async function start(options: { light?: boolean } = {}) {
   await vi.dynamicImportSettled();
 }
 
+/** Starts the page, and lets the browser report its first measurements. */
+async function startAndMeasure(options: { light?: boolean } = {}) {
+  await start(options);
+  resized();
+  frames.forEach((frame) => frame());
+  frames.clear();
+}
+
 beforeEach(() => {
   localStorage.clear();
   startHero.mockReset();
+  watched = [];
   frames = new Map();
   lastFrame = 0;
   listeners = {};
@@ -40,7 +50,8 @@ beforeEach(() => {
     constructor(callback: () => void) {
       resized = callback;
     }
-    observe = (element: Element) => expect(element.id).toBe('page');
+    observe = (element: Element) => void watched.push(`watch ${element.id}`);
+    unobserve = (element: Element) => void watched.push(`ignore ${element.id}`);
   });
   Object.defineProperty(document, 'fonts', {
     configurable: true,
@@ -51,15 +62,27 @@ beforeEach(() => {
 
 describe('the full site', () => {
   it('loads the large photo, draws the line and starts the scene once', async () => {
-    await start();
+    await startAndMeasure();
     expect(portrait()).toBe('large.webp');
     expect(lineHeight()).toBe('5000px');
     expect(startHero).toHaveBeenCalledOnce();
     expect(startHero.mock.calls[0]![0]).toMatchObject({ matches: false });
   });
 
-  it('follows the scroll without blocking it', async () => {
+  it('waits for the browser to measure the page before the first layout', async () => {
     await start();
+    expect(lineHeight()).toBe('');
+    expect(watched).toEqual(['watch page']);
+    resized();
+    expect(lineHeight()).toBe('5000px');
+    // The layout changed the page's height itself, so that change is not reported back at once.
+    expect(watched).toEqual(['watch page', 'ignore page']);
+    frames.forEach((frame) => frame());
+    expect(watched).toEqual(['watch page', 'ignore page', 'watch page']);
+  });
+
+  it('follows the scroll without blocking it', async () => {
+    await startAndMeasure();
     scrollPage(2000);
     listeners.scroll!.listener();
     expect(find<SVGElement>('#request').hasAttribute('hidden')).toBe(false);
@@ -67,7 +90,7 @@ describe('the full site', () => {
   });
 
   it('lays out again when the page, the window or the font changes', async () => {
-    await start();
+    await startAndMeasure();
     for (const change of [() => resized(), () => listeners.resize!.listener()]) {
       find<SVGElement>('#route').style.height = '';
       change();
@@ -85,7 +108,7 @@ describe('the full site', () => {
   });
 
   it('listens for a change in the motion setting', async () => {
-    await start();
+    await startAndMeasure();
     const motion = queries.find(({ query }) => query === '(prefers-reduced-motion: reduce)')!;
     scrollPage(2000);
     motion.listeners[0]!();
@@ -103,7 +126,6 @@ describe('when the animation fails to start', () => {
     expect(document.documentElement.classList.contains('lite')).toBe(true);
     expect(find('.caption').hasAttribute('style')).toBe(false);
     expect(localStorage.getItem('light-version')).toBeNull();
-    expect(lineHeight()).toBe('5000px');
 
     // Asking for the full version again loads the page afresh.
     const reload = vi.fn();
@@ -247,6 +269,15 @@ describe('the light version', () => {
     await vi.dynamicImportSettled();
     expect(localStorage.getItem('light-version')).toBe('off');
     expect(startHero).toHaveBeenCalledOnce();
+  });
+
+  it('lays the page out again after every switch', async () => {
+    await startAndMeasure();
+    for (const _ of ['light', 'full']) {
+      find<SVGElement>('#route').style.height = '';
+      switches()[0]!.click();
+      expect(lineHeight()).toBe('5000px');
+    }
   });
 
   it('starts the scene when a visitor leaves the light version', async () => {
