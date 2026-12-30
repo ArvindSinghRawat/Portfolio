@@ -1,0 +1,25 @@
+---
+/** A post's tags as pills. */
+import { tagColour, tagLabel } from '../lib/content/tags';
+
+interface Props {
+  tags: readonly string[];
+}
+const { tags } = Astro.props;
+---
+
+{
+  tags.length > 0 && (
+    <ul class="tags" aria-label="Tags">
+      {tags.map((tag) => {
+        const { background, text } = tagColour(tag);
+        return <li style={`background:${background};color:${text}`}>{tagLabel(tag)}</li>;
+      })}
+    </ul>
+  )
+}
+
+<style>
+  .tags { display: flex; flex-wrap: wrap; gap: 8px; margin: -10px 0 0; padding: 0; list-style: none; }
+  li { padding: 5px 13px; border-radius: 99px; font-size: 14px; font-weight: 700; line-height: 1.4; overflow-wrap: anywhere; }
+</style>
