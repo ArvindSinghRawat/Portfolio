@@ -1,0 +1,135 @@
+---
+title: Getting five teams to adopt OpenTelemetry
+description: Why logs were not enough, why other teams had to join in, what convinced them, and how it helped.
+date: 2026-12-31
+# technical or personal
+kind: technical
+tags: [Observability, OpenTelemetry, Architecture]
+---
+
+import Figure from '../../../components/Figure.astro';
+
+The short version:
+
+- **Why we did it:** we could see what each service logged, but not what happened to a request as it moved between services.
+- **Why I had to nudge other teams:** a trace only covers the services that take part, and many of the services our requests touched were not ours.
+- **How it helped:** a slow or failed request can now be followed across teams, to the service where it happened.
+
+## Why we did it
+
+Our monitoring was minimal and built around logs. When something went wrong, finding the fault meant reading them.
+
+That works while a problem stays inside one service. Now picture a request that passes through four services and fails in the last one. Each service has its own logs, and each log tells only its own part. Someone has to work out which lines belong to the same request, in which order, and which service to look at next. The first question in any incident is "where is it?", and logs alone answer it slowly.
+
+We needed two things that logs could not give us:
+
+- **Metrics**, to notice that something is wrong.
+- **Traces**, to see where in the request it went wrong.
+
+## What we put in place
+
+We picked Grafana Enterprise, and gave each kind of signal its own place. Logs stayed in ELK, although Loki was the option that came with Grafana.
+
+```mermaid
+flowchart TD
+  accTitle: Every signal starts in the services and can be seen from Grafana.
+  accDescr: Services write console logs, which a platform log pipeline sends to ELK. Services send traces to Grafana Alloy over OTLP and HTTP, and Alloy scrapes their metrics. Alloy sends traces to Tempo and metrics to Mimir. Grafana reads ELK, Tempo and Mimir for dashboards and alerts, then sends alerts to an incident tool and notifications by email.
+  services[Services]
+  pipeline[Platform<br>log pipeline]
+  alloy[Grafana Alloy]
+  elk[(ELK)]
+  tempo[(Tempo)]
+  mimir[(Mimir)]
+  grafana[Grafana<br>dashboards and alerts]
+  incidents[Incident tool]
+  email[Email]
+  services -->|console<br>logs| pipeline
+  services -->|traces<br>OTLP over HTTP| alloy
+  services -->|metrics<br>scraped| alloy
+  pipeline -->|logs| elk
+  alloy -->|traces| tempo
+  alloy -->|metrics| mimir
+  elk --> grafana
+  tempo --> grafana
+  mimir --> grafana
+  grafana -->|alerts| incidents
+  grafana -->|notifications| email
+```
+
+- **Logs:** services write to the console, and the platform's log pipeline picks that up for ELK. We could read them in Kibana or in Grafana.
+- **Traces:** services send them to Grafana Alloy, using OpenTelemetry's own protocol, OTLP, over HTTP. Tempo stores them.
+- **Metrics:** Alloy scrapes each service the Prometheus way, and Mimir stores the result.
+- **Dashboards and alerts:** Grafana connects to each store as a data source. Alerts go to our incident tool, and notifications also go out by email.
+
+We also explored Pyroscope for profiling, but used it little.
+
+## Why I had to nudge other teams
+
+With that in place, we could trace our own services. It was not enough, because our requests did not start and end with us. Other teams' services called ours, and ours called theirs.
+
+A trace is a shared record. Each service adds its own part and passes the trace's id to the next one, by default in a standard HTTP header:
+
+```http
+traceparent: 00-a0892f3577b34da6a3ce929d0e0e4736-f03067aa0ba902b7-01
+```
+
+If the next service does not take part, the record stops there. We could see a request leave, come back late, and learn nothing about why. The answer was in a service we could not see into.
+
+<Figure
+  artwork="latency"
+  drawing="A row of columns of different heights, with one tall column marked in blue"
+  caption="One slow step is easy to spot, as long as the service that owns it is part of the trace."
+/>
+
+So the value of our work depended on code that was not ours. At least five teams were involved, upstream and downstream, each with several applications and microservices of their own. I could not make the change for them, and they were not mine to tell.
+
+It was also a lopsided request. We were the ones asking, and they were the ones who would have to change something that already worked. That is why it took nudging, and not one announcement.
+
+## What it took to convince them
+
+Saying that tracing is good practice does not convince a team with its own work to deliver. I had to show them, and it took four things.
+
+### 1. How it works, and what they get from it
+
+The first was the idea itself: one request, one trace, and a part of it from every service the request touches. The benefit is theirs as much as ours. A trace shows a team its own service in the middle of a real request, with what called it and what it is waiting for.
+
+### 2. No measurable impact under our load
+
+Ours is a high-throughput environment, so "what will this cost us?" is a fair question to ask of anything that sits inside every request. So we ran a load test with the agent and without it, and I showed the teams the result: no measurable impact.
+
+I would not ask a team to take that on trust. OpenTelemetry's own advice is that [the overhead depends on your application and environment](https://opentelemetry.io/docs/zero-code/java/agent/performance/), so a result from someone else's system settles nothing.
+
+### 3. Errors they could see and follow
+
+Next was what it looks like when something breaks. The error is visible on the trace, at the step where it happened, and you follow the request to it. Compare that with where we began, reading logs to find the fault.
+
+### 4. Almost nothing to build
+
+Last was the effort, because prebuilt tools do most of the work:
+
+- **The OpenTelemetry Java agent** attaches when a service starts and records the calls made through common libraries, with no change to the code.
+- **Grafana Alloy** collects the traces and metrics and sends them on, so a service only needs to know where Alloy is.
+
+For a Java service, the start looks like this:
+
+```sh
+export OTEL_SERVICE_NAME=orders
+export OTEL_EXPORTER_OTLP_ENDPOINT=http://alloy:4318
+java -javaagent:opentelemetry-javaagent.jar -jar orders.jar
+```
+
+It took all four, and some patience. Eventually the teams were convinced, and added it.
+
+## How it helped
+
+One case shows it best. A request was slow, and the trace showed that the time was going into a call in another team's service. That settled who should look at it. Without the trace, that would have been a discussion between teams, each with only its own logs.
+
+- **Finding the fault:** before, we read logs service by service. Now a trace shows the whole request, and the step that was slow or failed.
+- **Working across teams:** before, our view ended at our boundary. Now it carries on through the teams upstream and downstream, and everyone looks at the same trace.
+- **Hearing about problems:** alerts from Grafana reach our incident tool and email, so nobody has to be watching a dashboard.
+
+## What I would do differently
+
+I would measure first. I can't say how much faster we recover from incidents now, because we did not record how long it took before. Next time I would record that before changing anything. It is the number everyone asks for later, and it is hard to work out afterwards.
+
+> The tools were a choice we could make alone. The trace was not.

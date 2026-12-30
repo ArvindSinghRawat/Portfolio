@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { about, contact, drafts, published, site, skills, story, words, work, writing } from '../shared/content';
+import { about, contact, drafts, kindPages, published, site, skills, story, words, work, writing } from '../shared/content';
 import { SLOW, SMALL_SCREEN } from '../../src/lib/site/light-version';
 import { exists, files, open, pages, read, target, transferSize } from './site';
 
-const PAGES = ['index.html', 'blog/index.html', '404.html', ...published.map((post) => `blog/${post.id}/index.html`)];
+const PAGES = [
+  'index.html', 'blog/index.html', '404.html',
+  ...[...published.map((post) => `blog/${post.id}/`), ...kindPages(published)].map((page) => `${page}index.html`),
+];
 
 describe('every page', () => {
   it('is built', () => {

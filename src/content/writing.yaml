@@ -1,6 +1,4 @@
 title: Writing about trade-offs
 description: Notes on architecture decisions, and what they cost.
 # Posts that are on the way. Remove one from here when its post is published.
-planned:
-  - title: Getting five teams to adopt OpenTelemetry
-    summary: How at least five teams, upstream and downstream, came to share one trace.
+planned: []
