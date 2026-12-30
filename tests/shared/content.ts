@@ -31,15 +31,18 @@ export interface PostFile {
   description: string;
   draft: boolean;
   kind: Post['kind'];
+  /** Whether the text shows a picture that is beside it. */
+  picture: boolean;
 }
 
 /** Every post file, drafts included. */
 export const posts = readdirSync(join(DIR, 'blog'))
   .flatMap((name) => (/\.mdx?$/.test(name) ? [name] : readdirSync(join(DIR, 'blog', name)).filter((file) => /^index\.mdx?$/.test(file)).map((file) => `${name}/${file}`)))
   .map((file): PostFile => {
-    const front = /^---\n([\s\S]*?)\n---/.exec(read(`blog/${file}`))?.[1] ?? '';
-    const { title, description, kind, draft = false } = parse(front) as Omit<PostFile, 'id'>;
-    return { id: file.replace(/(\/index)?\.mdx?$/, ''), title, description, kind, draft };
+    const text = read(`blog/${file}`);
+    const front = /^---\n([\s\S]*?)\n---/.exec(text)?.[1] ?? '';
+    const { title, description, kind, draft = false } = parse(front) as Omit<PostFile, 'id' | 'picture'>;
+    return { id: file.replace(/(\/index)?\.mdx?$/, ''), title, description, kind, draft, picture: /!\[[^\]]*\]\(\.\//.test(text) };
   });
 
 export const published = posts.filter((post) => !post.draft);

@@ -7,7 +7,7 @@ const screen = (width: number, height: number, touch = false) => ({
   isMobile: touch,
 });
 
-/** The site is built with drafts here, so that the sample post can be tested too. */
+/** The site is built with drafts here, so that posts are tested before they are published. */
 export default defineConfig({
   testDir: 'tests/e2e',
   outputDir: 'test-results',
