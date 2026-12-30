@@ -21,9 +21,21 @@ All of the text is in `src/content`. You can edit these files on GitHub without 
 
 Each post is a folder in `src/content/blog` with its text in `index.md` and its pictures beside it. On GitHub:
 
-1. Open `src/content/blog/how-to-write-a-post/index.md`, a sample that shows what a post can contain, and copy its text.
-2. In `src/content/blog`, choose "Add file", then "Create new file", and name it `my-post/index.md`. Use lowercase letters and hyphens, because the folder's name becomes the address of the post.
-3. Paste, write, set `kind` to `technical` or `personal`, and remove `draft: true`. Commit to a new branch and open a pull request.
+1. In `src/content/blog`, choose "Add file", then "Create new file", and name it `my-post/index.md`. Use lowercase letters and hyphens, because the folder's name becomes the address of the post.
+2. Start with these lines, then write the post below them in Markdown:
+
+   ```yaml
+   ---
+   title: The title
+   description: One sentence, up to 200 characters.
+   date: 2026-12-31
+   kind: technical # or personal
+   tags: [Java, Architecture]
+   draft: true # remove this line to publish
+   ---
+   ```
+
+3. Commit to a new branch and open a pull request.
 4. For pictures, open the new folder on that branch and choose "Add file", then "Upload files". Name them in the text as `![What the picture shows](./photo.jpg)`.
 
 Merging publishes the post. The blog lists every post, newest first, and visitors can show one kind once there are published posts of both. Use JPEG or PNG pictures. The site makes smaller copies without hidden details such as the location, but the originals are public here, so turn location off before you upload.
@@ -32,7 +44,7 @@ Tags are optional: `tags: [Observability, Java]`. Each is shown as a pill that s
 
 For a diagram, write a `mermaid` block, as in `getting-five-teams-to-adopt-opentelemetry/index.mdx`. It is drawn while the site is built, so visitors do not download Mermaid. It needs a line `accDescr:` that says what it shows, and `accTitle:` adds a caption. Flowcharts, sequence, state, class and entity diagrams work. Diagrams that run from top to bottom, with short labels, are easiest to read on a phone.
 
-Drafts are never published, but `npm run dev` shows them. This repository is public, so anyone can read a draft here. A post that needs a drawing from the site can be an `.mdx` file, like `getting-five-teams-to-adopt-opentelemetry/index.mdx`.
+Drafts are never published, but `npm run dev` shows them. This repository is public, so anyone can read a draft here. For a post with code, a diagram and a drawing to copy from, see `getting-five-teams-to-adopt-opentelemetry/index.mdx`. A post that needs a drawing from the site must be an `.mdx` file.
 
 ## Run it
 

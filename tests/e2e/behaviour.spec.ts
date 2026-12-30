@@ -144,9 +144,9 @@ test('posts lead to the one before and the one after', async ({ page }) => {
 });
 
 test('a picture beside a post is shown whole, from a smaller copy', async ({ page }) => {
-  const sample = 'how-to-write-a-post';
-  test.skip(!posts.some((post) => post.id === sample), 'The sample post has been removed');
-  await visit(page, `blog/${sample}/`);
+  const post = posts.find((candidate) => candidate.picture);
+  test.skip(!post, 'There is no post with a picture yet');
+  await visit(page, `blog/${post!.id}/`);
   const picture = page.locator('article img').first();
   await picture.scrollIntoViewIfNeeded();
   await expect.poll(() => picture.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
