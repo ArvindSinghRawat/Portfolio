@@ -1,9 +1,10 @@
 ---
 import { render, type CollectionEntry } from 'astro:content';
 import { load, loadPosts, minutes, picture } from '../../content/load';
+import PostMeta from '../../components/PostMeta.astro';
 import Tags from '../../components/Tags.astro';
 import Base from '../../layouts/Base.astro';
-import { formatDate, kindLabel, neighbours } from '../../lib/content/posts';
+import { neighbours } from '../../lib/content/posts';
 import { postData } from '../../lib/seo/structured-data';
 import { withBase } from '../../lib/site/address';
 
@@ -31,9 +32,7 @@ const link = (id: string) => withBase(`blog/${id}/`, base);
   <article>
     <p><a class="back" href={all}>All writing</a></p>
     <h1>{post.data.title}</h1>
-    <p class="about">
-      {kindLabel(post.data.kind)}, <time datetime={post.data.date.toISOString()}>{formatDate(post.data.date)}</time>, {minutes(post)} min read
-    </p>
+    <PostMeta kind={post.data.kind} date={post.data.date} minutes={minutes(post)} />
     <Tags tags={post.data.tags} />
     <Content />
     {(previous || next) && (
@@ -53,7 +52,6 @@ const link = (id: string) => withBase(`blog/${id}/`, base);
   article .back { display: inline-flex; align-items: center; min-height: 44px; }
   article h2 { margin-top: 18px; font-size: 28px; line-height: 1.15; }
   article h3 { margin-top: 6px; font-size: 21px; line-height: 1.25; }
-  article .about { font-size: 15px; }
   article :is(ul, ol):not(.tags) { margin: 0; padding-left: 1.4em; }
   article :is(ul, ol):not(.tags) li + li { margin-top: 8px; }
   article hr { width: 100%; margin: 0; border: 0; border-top: 2px solid var(--ink); }
