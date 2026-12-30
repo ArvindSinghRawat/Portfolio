@@ -49,7 +49,7 @@ const link = (id: string) => withBase(`blog/${id}/`, base);
 <style is:global>
   body { background: #fff; }
   article { display: grid; grid-template-columns: minmax(0, 1fr); gap: 26px; max-width: 716px; margin: auto; padding: 98px 18px 78px; font-size: 19px; line-height: 1.65; }
-  article h1 { font-size: clamp(min(36px, 9.6vw), 6vw, 64px); margin-top: -12px; }
+  article h1 { font-size: clamp(min(36px, 9.6vw), 6vw, 60px); margin-top: -12px; }
   article .back { display: inline-flex; align-items: center; min-height: 44px; }
   article h2 { margin-top: 18px; font-size: 28px; line-height: 1.15; }
   article h3 { margin-top: 6px; font-size: 21px; line-height: 1.25; }
@@ -61,7 +61,7 @@ const link = (id: string) => withBase(`blog/${id}/`, base);
   article .table { overflow-x: auto; }
   article table { border-collapse: collapse; font-size: 16px; line-height: 1.4; }
   article :is(th, td) { padding: 10px 22px 10px 0; border-bottom: 2px solid var(--ink); text-align: left; vertical-align: top; }
-  article p:has(> img) { max-width: none; }
+  article p { max-width: none; }
   article img { display: block; width: auto; max-width: 100%; height: auto; max-height: 85vh; }
   article .diagram { margin: 0; }
   article .diagram svg { display: block; width: 100%; height: auto; margin: auto; }
@@ -72,6 +72,10 @@ const link = (id: string) => withBase(`blog/${id}/`, base);
   article .more span { font-size: 15px; font-weight: 400; }
   article pre { margin: 0; padding: 22px; overflow-x: auto; font: 15px/1.6 ui-monospace, Menlo, Consolas, monospace; }
   article blockquote { margin: 0; color: var(--blue); font-weight: 800; font-stretch: 112%; font-size: clamp(24px, 3.4vw, 34px); line-height: 1.2; }
+  @media (min-width: 1000px) {
+    /* About 77 characters on a line, close to the most that reads comfortably. */
+    article { max-width: 796px; font-size: 20px; }
+  }
   @media (min-width: 521px) {
     article .more .next { grid-column: 2; text-align: right; }
   }
