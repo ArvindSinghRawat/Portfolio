@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { posts, story } from '../shared/content';
+import { kindPages, posts, story } from '../shared/content';
 import { overflow, watchRequests, sceneReady, scrollPage, visit } from './helpers';
 
 test('one request travels down the page and arrives', async ({ page }) => {
@@ -116,12 +116,56 @@ test('a post can be opened and read', async ({ page }) => {
   await expect(page).toHaveURL(/\/blog\/$/);
 });
 
-test('the sample post shows a drawing and highlighted code', async ({ page }) => {
-  const sample = 'a-queue-is-a-promise';
+test('visitors can show one kind of post, and go back to all', async ({ page }) => {
+  test.skip(kindPages(posts).length === 0, 'There are not yet posts of both kinds');
+  await visit(page, 'blog/');
+  const kinds = page.getByRole('navigation', { name: 'Kind of post' });
+  await kinds.getByRole('link', { name: 'Personal' }).click();
+  await expect(page).toHaveURL(/\/blog\/kind\/personal\/$/);
+  await expect(kinds.getByRole('link', { name: 'Personal' })).toHaveAttribute('aria-current', 'page');
+  for (const post of posts) {
+    await expect(page.getByRole('heading', { name: post.title })).toHaveCount(post.kind === 'personal' ? 1 : 0);
+  }
+  await kinds.getByRole('link', { name: 'All' }).click();
+  for (const post of posts) await expect(page.getByRole('heading', { name: post.title })).toHaveCount(1);
+});
+
+test('posts lead to the one before and the one after', async ({ page }) => {
+  test.skip(posts.length < 2, 'There is only one post');
+  await visit(page, 'blog/');
+  await page.locator('a.lead').click();
+  const newest = await page.getByRole('heading', { level: 1 }).textContent();
+  const more = page.getByRole('navigation', { name: 'More posts' });
+  await expect(more.getByRole('link', { name: /^Next/ })).toHaveCount(0);
+  await more.getByRole('link', { name: /^Previous/ }).click();
+  await expect(page.getByRole('heading', { level: 1 })).not.toHaveText(newest!);
+  await more.getByRole('link', { name: /^Next/ }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(newest!);
+});
+
+test('a picture beside a post is shown whole, from a smaller copy', async ({ page }) => {
+  const sample = 'how-to-write-a-post';
   test.skip(!posts.some((post) => post.id === sample), 'The sample post has been removed');
   await visit(page, `blog/${sample}/`);
-  await expect(page.locator('figure svg[role=img]')).toBeVisible();
+  const picture = page.locator('article img').first();
+  await picture.scrollIntoViewIfNeeded();
+  await expect.poll(() => picture.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+  const { shown, real, file } = await picture.evaluate((image: HTMLImageElement) => ({
+    shown: image.clientWidth / image.clientHeight,
+    real: Number(image.getAttribute('width')) / Number(image.getAttribute('height')),
+    file: image.currentSrc,
+  }));
+  expect(shown).toBeCloseTo(real, 1);
+  expect(file).toMatch(/\.webp$/);
+});
+
+test('a post can show a drawing, a diagram and highlighted code', async ({ page }) => {
+  const sample = 'getting-five-teams-to-adopt-opentelemetry';
+  test.skip(!posts.some((post) => post.id === sample), 'The post has been removed');
+  await visit(page, `blog/${sample}/`);
+  await expect(page.locator('figure:not(.diagram) svg[role=img]')).toBeVisible();
   await expect(page.locator('pre span[style]').first()).toBeVisible();
+  await expect(page.locator('.diagram svg[role=img]')).toBeVisible();
 });
 
 /** Stops one of the page's scripts from arriving, as a dropped connection would. */

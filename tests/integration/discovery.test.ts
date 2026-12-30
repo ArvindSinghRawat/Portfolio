@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { published, site, writing } from '../shared/content';
+import { kindPages, published, site, writing } from '../shared/content';
 import { exists, HOME, open, read, target } from './site';
 
 const POSTS = published.map((post) => `${HOME}blog/${post.id}/`);
@@ -10,7 +10,7 @@ describe('files for search engines and language models', () => {
   it('robots.txt leads to a sitemap that lists every public page', () => {
     const sitemap = /^Sitemap: (.*)$/m.exec(read('robots.txt'))![1]!;
     const [part] = locations(read(target(sitemap, '')!.file));
-    expect(locations(read(target(part!, '')!.file)).sort()).toEqual([HOME, `${HOME}blog/`, ...POSTS].sort());
+    expect(locations(read(target(part!, '')!.file)).sort()).toEqual([HOME, `${HOME}blog/`, ...kindPages(published).map((page) => HOME + page), ...POSTS].sort());
   });
 
   it('llms.txt summarises the site with links that work', () => {

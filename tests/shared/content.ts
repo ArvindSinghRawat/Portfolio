@@ -5,7 +5,8 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse } from 'yaml';
-import type { About, Contact, Site, Skills, Story, Work, Writing } from '../../src/lib/content/schemas';
+import { kindsToFilter } from '../../src/lib/content/posts';
+import type { About, Contact, Post, Site, Skills, Story, Work, Writing } from '../../src/lib/content/schemas';
 
 const DIR = join(process.cwd(), 'src/content');
 const read = (file: string): string => readFileSync(join(DIR, file), 'utf8');
@@ -29,19 +30,24 @@ export interface PostFile {
   title: string;
   description: string;
   draft: boolean;
+  kind: Post['kind'];
 }
 
 /** Every post file, drafts included. */
 export const posts = readdirSync(join(DIR, 'blog'))
-  .filter((file) => /\.mdx?$/.test(file))
+  .flatMap((name) => (/\.mdx?$/.test(name) ? [name] : readdirSync(join(DIR, 'blog', name)).filter((file) => /^index\.mdx?$/.test(file)).map((file) => `${name}/${file}`)))
   .map((file): PostFile => {
     const front = /^---\n([\s\S]*?)\n---/.exec(read(`blog/${file}`))?.[1] ?? '';
-    const { title, description, draft = false } = parse(front) as Omit<PostFile, 'id'>;
-    return { id: file.replace(/\.mdx?$/, ''), title, description, draft };
+    const { title, description, kind, draft = false } = parse(front) as Omit<PostFile, 'id'>;
+    return { id: file.replace(/(\/index)?\.mdx?$/, ''), title, description, kind, draft };
   });
 
 export const published = posts.filter((post) => !post.draft);
 export const drafts = posts.filter((post) => post.draft);
+
+/** Pages that show one kind of post. */
+export const kindPages = (from: readonly PostFile[]): string[] =>
+  kindsToFilter(from.map((data) => ({ data }))).map((kind) => `blog/kind/${kind}/`);
 
 /** Text as a browser shows it: every run of white space becomes one space. */
 export const words = (text: string): string => text.replace(/\s+/g, ' ').trim();

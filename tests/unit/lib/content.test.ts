@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDate, readingMinutes, visiblePosts } from '../../../src/lib/content/posts';
+import { formatDate, kindLabel, kindsToFilter, neighbours, readingMinutes, visiblePosts, type Kind } from '../../../src/lib/content/posts';
 import * as schemas from '../../../src/lib/content/schemas';
 
 const post = (day: number, draft = false) => ({ data: { draft, date: new Date(Date.UTC(2026, 0, day)) } });
@@ -9,6 +9,23 @@ describe('posts', () => {
     const [a, b, c] = [post(1), post(3, true), post(2)];
     expect(visiblePosts([a, b, c], false)).toEqual([c, a]);
     expect(visiblePosts([a, b, c], true)).toEqual([b, c, a]);
+  });
+
+  it('offers a choice of kind only when there are posts of both', () => {
+    const kinds = (...names: Kind[]) => kindsToFilter(names.map((kind) => ({ data: { kind } })));
+    expect(kinds()).toEqual([]);
+    expect(kinds('technical', 'technical')).toEqual([]);
+    expect(kinds('personal')).toEqual([]);
+    expect(kinds('personal', 'technical', 'personal')).toEqual(['technical', 'personal']);
+    expect(['technical', 'personal'].map((kind) => kindLabel(kind as Kind))).toEqual(['Technical', 'Personal']);
+  });
+
+  it('finds the posts just before and just after one', () => {
+    const [newest, middle, oldest] = [{ id: 'c' }, { id: 'b' }, { id: 'a' }];
+    const list = [newest, middle, oldest];
+    expect(neighbours(list, 'c')).toEqual({ previous: middle, next: undefined });
+    expect(neighbours(list, 'b')).toEqual({ previous: oldest, next: newest });
+    expect(neighbours(list, 'a')).toEqual({ previous: undefined, next: middle });
   });
 
   it('estimates reading time from the words alone', () => {
@@ -46,7 +63,7 @@ const valid = {
   writingSchema: { title: 'A', description: 'B', planned: [{ title: 'C' }, { title: 'D', summary: 'E' }] },
   contactSchema: { lines: ['A', 'B'] },
   postSchema: {
-    title: 'A', description: 'B', date: new Date('2026-12-27'), tags: ['C'], draft: true, picture: 'previews/a.png',
+    title: 'A', description: 'B', date: new Date('2026-12-27'), kind: 'personal', tags: ['C'], draft: true, picture: 'previews/a.png',
   },
 } satisfies Record<keyof typeof schemas & `${string}Schema`, unknown>;
 type Name = keyof typeof valid;
@@ -96,6 +113,7 @@ describe('content rules', () => {
     ['postSchema', { date: null }, 'date'],
     ['postSchema', { date: 0 }, 'date'],
     ['postSchema', { picture: '' }, 'picture'],
+    ['postSchema', { kind: 'other' }, 'kind'],
   ])('%s refuses %j', (name, change, field) => {
     expect(complaint(name, change)).toBe(field);
   });
@@ -111,9 +129,14 @@ describe('content rules', () => {
     expect(error?.issues[0]?.message).toBe('Write the date as year-month-day, for example 2026-12-27');
   });
 
+  it('explains which kinds there are', () => {
+    const { error } = schemas.postSchema.safeParse({ ...valid.postSchema, kind: undefined });
+    expect(error?.issues[0]?.message).toBe('Write the kind as technical or personal');
+  });
+
   it('treats a post as published and untagged unless told otherwise', () => {
-    expect(schemas.postSchema.parse({ title: ' A ', description: 'B', date: new Date('2026-12-27') })).toEqual({
-      title: 'A', description: 'B', date: new Date('2026-12-27'), tags: [], draft: false,
+    expect(schemas.postSchema.parse({ title: ' A ', description: 'B', date: new Date('2026-12-27'), kind: 'technical' })).toEqual({
+      title: 'A', description: 'B', date: new Date('2026-12-27'), kind: 'technical', tags: [], draft: false,
     });
   });
 });

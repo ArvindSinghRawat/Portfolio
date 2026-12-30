@@ -1,0 +1,15 @@
+---
+import BlogPage from '../../../components/BlogPage.astro';
+import { loadPosts } from '../../../content/load';
+import { kindsToFilter, type Kind } from '../../../lib/content/posts';
+
+export async function getStaticPaths() {
+  return kindsToFilter(await loadPosts()).map((kind) => ({ params: { kind }, props: { kind } }));
+}
+
+interface Props {
+  kind: Kind;
+}
+---
+
+<BlogPage kind={Astro.props.kind} />

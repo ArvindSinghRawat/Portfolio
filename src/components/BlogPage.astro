@@ -1,0 +1,45 @@
+---
+/** The list of posts, with links that show only one kind. */
+import { load, loadPosts } from '../content/load';
+import Base from '../layouts/Base.astro';
+import { kindLabel, kindsToFilter, type Kind } from '../lib/content/posts';
+import { withBase } from '../lib/site/address';
+import PostList from './PostList.astro';
+
+interface Props {
+  kind?: Kind;
+}
+const { kind } = Astro.props;
+const site = await load('site');
+const { title, description } = await load('writing');
+const kinds = kindsToFilter(await loadPosts());
+const base = import.meta.env.BASE_URL;
+const choices = [
+  { label: 'All', path: 'blog/', current: !kind },
+  ...kinds.map((name) => ({ label: kindLabel(name), path: `blog/kind/${name}/`, current: name === kind })),
+];
+const name = kind ? `${kindLabel(kind)} posts` : title;
+---
+
+<Base title={`${name} | ${site.name}`} description={kind ? `${name} by ${site.name}.` : description} plain>
+  <div class="inner">
+    <h1>{name}</h1>
+    {!kind && <p>{description}</p>}
+    {kinds.length > 0 && (
+      <nav aria-label="Kind of post">
+        {choices.map(({ label, path, current }) => <a href={withBase(path, base)} aria-current={current ? 'page' : undefined}>{label}</a>)}
+      </nav>
+    )}
+    <PostList level={2} kind={kind} />
+  </div>
+</Base>
+
+<style>
+  .inner { padding: 120px var(--edge) 90px; }
+  h1 { margin-bottom: 18px; font-size: clamp(38px, 7vw, 92px); }
+  nav { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; }
+  nav a { display: grid; align-items: center; min-height: 44px; padding: 0 18px; border: 2px solid var(--ink); font-weight: 700; text-decoration: none; }
+  nav a:hover { text-decoration: underline; }
+  nav a[aria-current] { background: var(--ink); color: #fff; }
+  :global(body) { background: #fff; }
+</style>

@@ -1,17 +1,20 @@
 ---
 /** The newest post as a large card, then the other posts, then what is planned. */
 import { load, loadPosts, minutes } from '../content/load';
-import { formatDate } from '../lib/content/posts';
+import { formatDate, kindLabel, type Kind } from '../lib/content/posts';
 import { withBase } from '../lib/site/address';
 import Drawing from './Drawing.astro';
 
 interface Props {
   /** The heading level for post titles, to suit the page around the list. */
   level?: 2 | 3;
+  /** Shows only this kind of post, without the planned ones. */
+  kind?: Kind;
 }
 const Title = `h${Astro.props.level ?? 3}` as const;
-const { planned } = await load('writing');
-const [newest, ...older] = await loadPosts();
+const { kind } = Astro.props;
+const planned = kind ? [] : (await load('writing')).planned;
+const [newest, ...older] = (await loadPosts()).filter((post) => !kind || post.data.kind === kind);
 const [next, ...later] = planned;
 const link = (id: string) => withBase(`blog/${id}/`, import.meta.env.BASE_URL);
 const others = newest ? planned : later;
@@ -22,6 +25,7 @@ const others = newest ? planned : later;
     <a class="lead" href={link(newest.id)}>
       <Drawing name="queue" />
       <div>
+        <span class="kind">{kindLabel(newest.data.kind)}</span>
         <Title class="title">{newest.data.title}</Title>
         <p>{newest.data.description}</p>
         <span class="action">Read the post, {minutes(newest)} min</span>
@@ -39,7 +43,7 @@ const others = newest ? planned : later;
   ) : null
 }
 <ul>
-  {older.map((post) => <li><Title class="title"><a href={link(post.id)}>{post.data.title}</a></Title><span>{formatDate(post.data.date)}</span></li>)}
+  {older.map((post) => <li><Title class="title"><a href={link(post.id)}>{post.data.title}</a></Title><span>{kindLabel(post.data.kind)}, {formatDate(post.data.date)}</span></li>)}
   {others.map((post) => <li><Title class="title">{post.title}</Title><span>Planned</span></li>)}
 </ul>
 

@@ -14,7 +14,7 @@ const skills: Skills = {
   title: '-', groups: [{ label: 'Cloud', items: ['AWS', 'GCP'] }, { label: 'Data', items: ['Redis'] }],
   recognitionTitle: '-', recognition: [{ title: 'Prize', when: '2021' }, { title: 'Award', when: '2022' }],
 };
-const post: Post = { title: 'Queues', description: 'On queues.', date: new Date('2026-12-27'), tags: ['Java'], draft: false };
+const post: Post = { title: 'Queues', description: 'On queues.', date: new Date('2026-12-27'), kind: 'technical', tags: ['Java'], draft: false };
 const home = 'https://example.com/';
 
 it('robots.txt welcomes every crawler and names the sitemap', () => {

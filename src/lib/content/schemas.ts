@@ -1,6 +1,7 @@
 /** The shape of every content file. A mistake in a file stops the build and names the field. */
 import { z } from 'astro/zod';
 import { ARTWORK_NAMES } from '../iso/artwork';
+import { KINDS } from './posts';
 
 const text = z.string().trim().min(1);
 const link = z.strictObject({ label: text, url: z.url({ protocol: /^https$/ }) });
@@ -66,6 +67,7 @@ export const postSchema = z.strictObject({
   title: text,
   description: text.max(200),
   date: z.date({ error: 'Write the date as year-month-day, for example 2026-12-27' }),
+  kind: z.enum(KINDS, { error: `Write the kind as ${KINDS.join(' or ')}` }),
   /** A file in the public folder, shown when the post's link is shared. */
   picture: text.optional(),
   tags: z.array(text).default([]),

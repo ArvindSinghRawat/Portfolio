@@ -15,9 +15,22 @@ All of the text is in `src/content`. You can edit these files on GitHub without 
 | `skills.yaml` | Skills, certifications and awards |
 | `writing.yaml` | The blog's title, and posts that are planned |
 | `contact.yaml` | The closing line |
-| `blog/*.mdx` | Blog posts |
+| `blog/` | Blog posts, one folder each |
 
-To add a post, copy `blog/a-queue-is-a-promise.mdx`, give the file a new name in lowercase letters and hyphens, and remove `draft: true`. The file name becomes the address of the post. Drafts are never published, but `npm run dev` shows them. This repository is public, so anyone can read a draft here.
+### Add a post
+
+Each post is a folder in `src/content/blog` with its text in `index.md` and its pictures beside it. On GitHub:
+
+1. Open `src/content/blog/how-to-write-a-post/index.md`, a sample that shows what a post can contain, and copy its text.
+2. In `src/content/blog`, choose "Add file", then "Create new file", and name it `my-post/index.md`. Use lowercase letters and hyphens, because the folder's name becomes the address of the post.
+3. Paste, write, set `kind` to `technical` or `personal`, and remove `draft: true`. Commit to a new branch and open a pull request.
+4. For pictures, open the new folder on that branch and choose "Add file", then "Upload files". Name them in the text as `![What the picture shows](./photo.jpg)`.
+
+Merging publishes the post. The blog lists every post, newest first, and visitors can show one kind once there are published posts of both. Use JPEG or PNG pictures. The site makes smaller copies without hidden details such as the location, but the originals are public here, so turn location off before you upload.
+
+For a diagram, write a `mermaid` block, as in `getting-five-teams-to-adopt-opentelemetry/index.mdx`. It is drawn while the site is built, so visitors do not download Mermaid. It needs a line `accDescr:` that says what it shows, and `accTitle:` adds a caption. Flowcharts, sequence, state, class and entity diagrams work. Diagrams that run from top to bottom, with short labels, are easiest to read on a phone.
+
+Drafts are never published, but `npm run dev` shows them. This repository is public, so anyone can read a draft here. A post that needs a drawing from the site can be an `.mdx` file, like `getting-five-teams-to-adopt-opentelemetry/index.mdx`.
 
 ## Run it
 

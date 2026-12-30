@@ -16,5 +16,5 @@ export const collections = {
   writing: single('writing', schemas.writingSchema),
   contact: single('contact', schemas.contactSchema),
   work: defineCollection({ loader: glob({ base: `${base}/work`, pattern: '*.yaml' }), schema: schemas.workSchema }),
-  blog: defineCollection({ loader: glob({ base: `${base}/blog`, pattern: '*.{md,mdx}' }), schema: schemas.postSchema }),
+  blog: defineCollection({ loader: glob({ base: `${base}/blog`, pattern: ['*.{md,mdx}', '*/index.{md,mdx}'] }), schema: schemas.postSchema }),
 };
