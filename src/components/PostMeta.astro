@@ -1,0 +1,32 @@
+---
+/** A post's kind, date and reading time. Each has its own shape, so they can be told apart at a glance. */
+import { formatDate, kindLabel, type Kind } from '../lib/content/posts';
+
+interface Props {
+  kind: Kind;
+  date: Date;
+  minutes?: number;
+}
+const { kind, date, minutes } = Astro.props;
+---
+
+<p class="meta">
+  <span class="kind">{kindLabel(kind)}</span>
+  <span class="fact">
+    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3.5h12v10.5H2zM2 7h12M5 1v4M11 1v4" /></svg>
+    <time datetime={date.toISOString()}>{formatDate(date)}</time>
+  </span>
+  {minutes !== undefined && (
+    <span class="fact">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" /><path d="M8 4v4l2.7 1.7" /></svg>
+      {minutes} min read
+    </span>
+  )}
+</p>
+
+<style>
+  .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 13px; font-size: 15px; line-height: 1.4; }
+  .kind { padding: 3px 10px; background: var(--ink); color: #fff; font-size: 14px; font-weight: 700; }
+  .fact { display: inline-flex; align-items: center; gap: 6px; font-weight: 500; white-space: nowrap; }
+  svg { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; }
+</style>

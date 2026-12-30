@@ -160,7 +160,7 @@ test('a picture beside a post is shown whole, from a smaller copy', async ({ pag
 });
 
 test('a post can show a drawing, a diagram and highlighted code', async ({ page }) => {
-  const sample = 'getting-five-teams-to-adopt-opentelemetry';
+  const sample = 'getting-five-teams-to-adopt-distributed-tracing';
   test.skip(!posts.some((post) => post.id === sample), 'The post has been removed');
   await visit(page, `blog/${sample}/`);
   await expect(page.locator('figure:not(.diagram) svg[role=img]')).toBeVisible();

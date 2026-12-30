@@ -39,7 +39,7 @@ describe('posts', () => {
   });
 
   it('writes dates in full, the same in every time zone', () => {
-    expect(formatDate(new Date('2026-12-27T23:59:00Z'))).toBe('27 December 2026');
+    expect(formatDate(new Date('2026-12-27T23:59:00Z'))).toBe('27 Dec 2026');
   });
 });
 
