@@ -13,6 +13,7 @@ body {
   color: var(--ink);
   font: 17px/1.55 var(--font);
   overflow-x: clip;
+  overflow-wrap: break-word;
 }
 h1, h2, h3 {
   margin: 0;

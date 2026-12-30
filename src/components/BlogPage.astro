@@ -35,8 +35,9 @@ const name = kind ? `${kindLabel(kind)} posts` : title;
 </Base>
 
 <style>
-  .inner { padding: 120px var(--edge) 90px; }
-  h1 { margin-bottom: 18px; font-size: clamp(38px, 7vw, 92px); }
+  /* As wide as the sections of the home page, which have their edge outside. */
+  .inner { max-width: calc(1320px + 2 * var(--edge)); padding: 120px var(--edge) 90px; }
+  h1 { margin-bottom: 18px; font-size: clamp(min(38px, 11vw), 7vw, 92px); }
   nav { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; }
   nav a { display: grid; align-items: center; min-height: 44px; padding: 0 18px; border: 2px solid var(--ink); font-weight: 700; text-decoration: none; }
   nav a:hover { text-decoration: underline; }
