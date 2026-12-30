@@ -59,7 +59,7 @@ const others = newest ? planned : later;
   .lead :global(svg) { display: block; width: 100%; height: 100%; min-height: 260px; max-height: 440px; background: var(--blue); }
   .lead div { display: grid; align-content: center; gap: 16px; padding: clamp(22px, 3.4vw, 52px); }
   .title { font-size: clamp(22px, 2.4vw, 32px); line-height: 1.12; }
-  .lead .title { font-size: clamp(28px, 3.4vw, 48px); line-height: 1.04; }
+  .lead .title { font-size: clamp(min(28px, 8vw), 3.4vw, 48px); line-height: 1.04; }
   .lead span { font-weight: 700; }
   .action { text-decoration: underline; text-underline-offset: 0.2em; }
   ul { margin: 0; padding: 0; list-style: none; }

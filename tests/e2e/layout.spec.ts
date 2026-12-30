@@ -15,6 +15,35 @@ for (const path of PAGES) {
   });
 }
 
+// Smaller and larger than the screens the other tests use, from a folded phone to a 4K monitor.
+test('the blog fits the smallest and largest screens', async ({ page }, { project }) => {
+  test.skip(project.name !== 'laptop', 'sets its own sizes');
+  for (const path of PAGES.filter((name) => name.startsWith('blog/'))) {
+    await visit(page, path);
+    for (const width of [280, 320, 344, 1024, 2560, 3840]) {
+      await page.setViewportSize({ width, height: 800 });
+      expect(await overflow(page), `${path} at ${width}`).toBe(0);
+      const tooWide = await page.locator('main :is(h1, h2, h3, p, a, li)').evaluateAll((parts) =>
+        parts.filter((part) => part.getBoundingClientRect().right > innerWidth || part.scrollWidth > part.clientWidth + 1 && getComputedStyle(part).display !== 'inline').map((part) => part.textContent),
+      );
+      expect(tooWide, `${path} at ${width}`).toEqual([]);
+    }
+  }
+});
+
+test('long words and wide tables in a post do not widen the page', async ({ page }) => {
+  await visit(page, `blog/${posts[0]!.id}/`);
+  await page.locator('article').evaluate((article) => {
+    const long = 'averylongwordwithoutanybreaks'.repeat(5);
+    const cells = '<td>unbreakable-measurement</td>'.repeat(12);
+    article.querySelector('h1')!.textContent = long;
+    article.insertAdjacentHTML('beforeend', `<h2>${long}</h2><p><code>${long}</code> <a href="./">${long}</a></p><div class="table"><table><tr>${cells}</tr></table></div>`);
+  });
+  expect(await overflow(page)).toBe(0);
+  const { inside, shown } = await page.locator('.table').last().evaluate((table) => ({ inside: table.scrollWidth, shown: table.clientWidth }));
+  expect(inside).toBeGreaterThan(shown);
+});
+
 test('the opening shows the name, introduction and light version switch without overlap', async ({ page }) => {
   await visit(page);
   await expect(page.locator('#scene text')).toHaveCount(5);

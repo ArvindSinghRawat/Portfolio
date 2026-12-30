@@ -37,7 +37,7 @@ const image = new URL(withBase(picture ?? 'social.png', base), Astro.site).href;
     <title>{title}</title>
     <meta name="description" content={description} />
     {hidden ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
-    <meta name="theme-color" content="#ff5a36" />
+    <meta name="theme-color" content={plain ? '#ffffff' : '#ff5a36'} />
     <link rel="icon" type="image/svg+xml" href={withBase('favicon.svg', base)} />
     <link rel="sitemap" href={withBase('sitemap-index.xml', base)} />
     <link rel="alternate" type="application/rss+xml" title={site.title} href={withBase('rss.xml', base)} />

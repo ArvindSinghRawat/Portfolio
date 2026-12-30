@@ -3,6 +3,7 @@ import mdx from '@astrojs/mdx';
 import sitemap from '@astrojs/sitemap';
 import { defineConfig } from 'astro/config';
 import { diagramPlugin } from './src/lib/diagram/mermaid';
+import { tablePlugin } from './src/lib/content/tables';
 import { pagesAddress } from './src/lib/site/address';
 
 // On GitHub, the address follows the repository's name. Elsewhere, use this one.
@@ -23,6 +24,6 @@ export default defineConfig({
   markdown: {
     shikiConfig: { theme: 'github-dark-high-contrast' },
     syntaxHighlight: { type: 'shiki', excludeLangs: ['mermaid', 'math'] },
-    processor: satteri({ hastPlugins: [diagramPlugin] }),
+    processor: satteri({ hastPlugins: [diagramPlugin, tablePlugin] }),
   },
 });
