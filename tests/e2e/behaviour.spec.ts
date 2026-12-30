@@ -166,6 +166,7 @@ test('a post can show a drawing, a diagram and highlighted code', async ({ page 
   await expect(page.locator('figure:not(.diagram) svg[role=img]')).toBeVisible();
   await expect(page.locator('pre span[style]').first()).toBeVisible();
   await expect(page.locator('.diagram svg[role=img]')).toBeVisible();
+  await expect(page.getByRole('list', { name: 'Tags' }).getByRole('listitem').first()).toBeVisible();
 });
 
 /** Stops one of the page's scripts from arriving, as a dropped connection would. */

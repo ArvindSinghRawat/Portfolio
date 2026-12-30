@@ -28,6 +28,8 @@ Each post is a folder in `src/content/blog` with its text in `index.md` and its 
 
 Merging publishes the post. The blog lists every post, newest first, and visitors can show one kind once there are published posts of both. Use JPEG or PNG pictures. The site makes smaller copies without hidden details such as the location, but the originals are public here, so turn location off before you upload.
 
+Tags are optional: `tags: [Observability, Java]`. Each is shown as a pill that starts with a capital, and its name decides its colour, so a tag looks the same on every post. The colours are in `src/lib/content/tags.ts`.
+
 For a diagram, write a `mermaid` block, as in `getting-five-teams-to-adopt-opentelemetry/index.mdx`. It is drawn while the site is built, so visitors do not download Mermaid. It needs a line `accDescr:` that says what it shows, and `accTitle:` adds a caption. Flowcharts, sequence, state, class and entity diagrams work. Diagrams that run from top to bottom, with short labels, are easiest to read on a phone.
 
 Drafts are never published, but `npm run dev` shows them. This repository is public, so anyone can read a draft here. A post that needs a drawing from the site can be an `.mdx` file, like `getting-five-teams-to-adopt-opentelemetry/index.mdx`.
