@@ -1,0 +1,9 @@
+# Visit counts with Google Analytics, through the site's Firebase project. Nothing is counted,
+# and visitors are not asked, until the measurement ID is here. It is not a secret.
+# measurementId: G-XXXXXXXXXX
+question: >-
+  May I count this visit? Google Analytics would set cookies and show me which sections get read.
+  It is not used for ads.
+allow: Allow
+decline: No thanks
+change: Change your analytics choice

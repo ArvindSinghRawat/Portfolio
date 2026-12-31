@@ -57,6 +57,7 @@ const valid = {
     heading: 'Z', title: 'A', portrait: 'B', paragraphs: ['C'], quote: { published: false, text: 'D', source: 'E' }, pathTitle: 'F',
     path: Array(5).fill({ year: 2026, title: 'G', text: 'H' }),
   },
+  analyticsSchema: { measurementId: 'G-AB12', question: 'A', allow: 'B', decline: 'C', change: 'D' },
   skillsSchema: {
     title: 'A', groups: [{ label: 'B', items: ['C'] }], recognitionTitle: 'D', recognition: [{ title: 'E', when: 'F' }],
   },
@@ -77,7 +78,7 @@ describe('content rules', () => {
     expect(schemas[name].safeParse(valid[name]).error).toBeUndefined();
     expect(schemas[name].safeParse({ ...valid[name], typo: 1 }).success).toBe(false);
     for (const field of Object.keys(valid[name])) {
-      if (['quote', 'tags', 'draft', 'picture'].includes(field)) continue;
+      if (['quote', 'tags', 'draft', 'picture', 'measurementId'].includes(field)) continue;
       expect(complaint(name, { [field]: undefined })).toBe(field);
     }
   });
@@ -107,6 +108,9 @@ describe('content rules', () => {
     ['skillsSchema', { recognition: [{ title: 'x' }] }, 'recognition.0.when'],
     ['writingSchema', { planned: [{ summary: 'x' }] }, 'planned.0.title'],
     ['contactSchema', { lines: ['one'] }, 'lines'],
+    ['analyticsSchema', { measurementId: 'UA-1234' }, 'measurementId'],
+    ['analyticsSchema', { measurementId: 'xG-AB12' }, 'measurementId'],
+    ['analyticsSchema', { measurementId: 'G-ab12' }, 'measurementId'],
     ['postSchema', { description: 'x'.repeat(201) }, 'description'],
     ['postSchema', { date: 'soon' }, 'date'],
     ['postSchema', { date: '05/01/2030' }, 'date'],
@@ -127,6 +131,12 @@ describe('content rules', () => {
   it('explains how to write a date', () => {
     const { error } = schemas.postSchema.safeParse({ ...valid.postSchema, date: null });
     expect(error?.issues[0]?.message).toBe('Write the date as year-month-day, for example 2026-12-27');
+  });
+
+  it('explains how to write a measurement ID, and does not need one', () => {
+    const { error } = schemas.analyticsSchema.safeParse({ ...valid.analyticsSchema, measurementId: 'G-' });
+    expect(error?.issues[0]?.message).toBe('Write the measurement ID as in Firebase, for example G-AB12CD34EF');
+    expect(complaint('analyticsSchema', { measurementId: undefined })).toBeUndefined();
   });
 
   it('explains which kinds there are', () => {

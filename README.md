@@ -15,6 +15,7 @@ All of the text is in `src/content`. You can edit these files on GitHub without 
 | `skills.yaml` | Skills, certifications and awards |
 | `writing.yaml` | The blog's title, and posts that are planned |
 | `contact.yaml` | The closing line |
+| `analytics.yaml` | The Google Analytics measurement ID, and the words that ask visitors for permission |
 | `blog/` | Blog posts, one folder each |
 
 ### Add a post
@@ -45,6 +46,20 @@ Tags are optional: `tags: [Observability, Java]`. Each is shown as a pill that s
 For a diagram, write a `mermaid` block, as in `getting-five-teams-to-adopt-distributed-tracing/index.mdx`. It is drawn while the site is built, so visitors do not download Mermaid. It needs a line `accDescr:` that says what it shows, and `accTitle:` adds a caption. Flowcharts, sequence, state, class and entity diagrams work. Diagrams that run from top to bottom, with short labels, are easiest to read on a phone.
 
 Drafts are never published, but `npm run dev` shows them. This repository is public, so anyone can read a draft here. For a post with code, a diagram and a drawing to copy from, see `getting-five-teams-to-adopt-distributed-tracing/index.mdx`. A post that needs a drawing from the site must be an `.mdx` file.
+
+### See who visits
+
+Visits are counted with Google Analytics, through a Firebase project. Put the project's measurement ID in `analytics.yaml` to turn it on, or remove it to turn it off. The ID is public, because every visitor's browser needs it.
+
+Visitors are asked once, when they first scroll. Nothing is sent to Google before they allow it, and a link at the end of each page lets them change their mind. These visits are never counted: those that say no or do not answer, those in the light version (Google's script is larger than that whole page), and those from browsers that send Global Privacy Control.
+
+| Event | Meaning |
+| --- | --- |
+| `page_view` | A page was opened |
+| `section_view` | A section was in view for a second |
+| `section_read` | The visitor reached the end of a section, and spent at least half of an ordinary reading time on it |
+
+Sections that were seen but not read were skimmed. The section's name is in the dimension "Content ID": `introduction`, `work-` and the file name of a case study, `about`, `skills`, `writing`, `contact`, or `post-` and the folder name of a post. The rules are in `src/lib/analytics/reading.ts`.
 
 ## Run it
 

@@ -6,7 +6,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse } from 'yaml';
 import { kindsToFilter } from '../../src/lib/content/posts';
-import type { About, Contact, Post, Site, Skills, Story, Work, Writing } from '../../src/lib/content/schemas';
+import type { About, Analytics, Contact, Post, Site, Skills, Story, Work, Writing } from '../../src/lib/content/schemas';
 
 const DIR = join(process.cwd(), 'src/content');
 const read = (file: string): string => readFileSync(join(DIR, file), 'utf8');
@@ -17,6 +17,7 @@ export const story = yaml<Story>('story.yaml');
 export const about = yaml<About>('about.yaml');
 export const skills = yaml<Skills>('skills.yaml');
 export const writing = yaml<Writing>('writing.yaml');
+export const analytics = yaml<Analytics>('analytics.yaml');
 export const contact = yaml<Contact>('contact.yaml');
 
 export const work = readdirSync(join(DIR, 'work'))

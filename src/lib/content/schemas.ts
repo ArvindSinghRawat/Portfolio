@@ -63,6 +63,15 @@ export const writingSchema = z.strictObject({
 
 export const contactSchema = z.strictObject({ lines: z.array(text).length(2) });
 
+export const analyticsSchema = z.strictObject({
+  /** Without one, nothing is counted and visitors are not asked. */
+  measurementId: z.string().regex(/^G-[A-Z0-9]+$/, 'Write the measurement ID as in Firebase, for example G-AB12CD34EF').optional(),
+  question: text,
+  allow: text,
+  decline: text,
+  change: text,
+});
+
 export const postSchema = z.strictObject({
   title: text,
   description: text.max(200),
@@ -81,4 +90,5 @@ export type Writing = z.infer<typeof writingSchema>;
 export type Contact = z.infer<typeof contactSchema>;
 export type Work = z.infer<typeof workSchema>;
 export type Skills = z.infer<typeof skillsSchema>;
+export type Analytics = z.infer<typeof analyticsSchema>;
 export type Post = z.infer<typeof postSchema>;

@@ -19,7 +19,7 @@ export default defineConfig({
   webServer: {
     command: `npx astro build && npx astro preview --ignore-lock --port ${PORT}`,
     url: `http://localhost:${PORT}/Portfolio/`,
-    env: { INCLUDE_DRAFTS: 'true', OUT_DIR: './dist-e2e', GITHUB_REPOSITORY: 'ArvindSinghRawat/Portfolio' },
+    env: { INCLUDE_DRAFTS: 'true', MEASUREMENT_ID: 'G-TEST', OUT_DIR: './dist-e2e', GITHUB_REPOSITORY: 'ArvindSinghRawat/Portfolio' },
     reuseExistingServer: !process.env.CI,
   },
   projects: [

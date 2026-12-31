@@ -29,7 +29,7 @@ const link = (id: string) => withBase(`blog/${id}/`, base);
 ---
 
 <Base title={`${post.data.title} | ${site.name}`} description={post.data.description} type="article" data={postData(site, home, post.data, url)} hidden={post.data.draft} picture={picture(post)} published={post.data.date} plain>
-  <article>
+  <article data-section={`post-${post.id}`}>
     <p><a class="back" href={all}>All writing</a></p>
     <h1>{post.data.title}</h1>
     <PostMeta kind={post.data.kind} date={post.data.date} minutes={minutes(post)} />

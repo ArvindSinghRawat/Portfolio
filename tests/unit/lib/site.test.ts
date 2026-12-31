@@ -124,6 +124,12 @@ describe('when a script fails to load', () => {
     expect(added).toEqual([]);
   });
 
+  it('ignores the analytics script, which ad blockers stop', () => {
+    const { added, listeners } = run({});
+    listeners[0]!.listener({ target: { tagName: 'SCRIPT', async: true } });
+    expect(added).toEqual([]);
+  });
+
   it('does not watch in the light version, which needs no script', () => {
     expect(run({ saved: 'on' }).listeners).toEqual([]);
   });

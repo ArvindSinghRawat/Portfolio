@@ -3,13 +3,13 @@ import type { Work } from '../lib/content/schemas';
 import Drawing from './Drawing.astro';
 
 interface Props {
-  work: Work;
+  work: Work & { id: string };
   flip: boolean;
 }
 const { work, flip } = Astro.props;
 ---
 
-<section class="band case" data-tone={work.tone}>
+<section class="band case" data-section={`work-${work.id}`} data-tone={work.tone}>
   <div class:list={['inner', { flip }]}>
     <Drawing name={work.artwork} label={work.drawing} class="drawing" />
     <div class="text">

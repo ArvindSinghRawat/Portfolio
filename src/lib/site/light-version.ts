@@ -69,7 +69,9 @@ export function chooseVersion(
   device.addEventListener(
     'error',
     (event) => {
-      if ((event.target as { tagName?: string } | null)?.tagName === 'SCRIPT') classList.add('lite', 'no-js');
+      const { tagName, async } = (event.target ?? {}) as { tagName?: string; async?: boolean };
+      // Google's analytics script is async, and the page does not need it. Ad blockers often stop it.
+      if (tagName === 'SCRIPT' && !async) classList.add('lite', 'no-js');
     },
     true,
   );

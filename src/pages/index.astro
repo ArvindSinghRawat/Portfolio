@@ -29,7 +29,7 @@ const photo = new URL(withBase('arvind.webp', base), Astro.site).href;
     {work.map((item, i) => <CaseStudy work={item} flip={i % 2 === 1} />)}
     <About />
     <Skills />
-    <section id="writing" class="band" data-tone="light">
+    <section id="writing" data-section="writing" class="band" data-tone="light">
       <div class="inner"><h2>{writing.title}</h2><PostList /></div>
     </section>
     <Contact />
