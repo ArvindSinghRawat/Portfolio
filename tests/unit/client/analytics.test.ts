@@ -1,0 +1,199 @@
+// @vitest-environment happy-dom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { find } from '../../../src/client/dom';
+import { measure } from './page';
+
+type Tagged = { dataLayer?: ArrayLike<unknown>[]; 'ga-disable-G-1'?: boolean };
+const tagged = window as unknown as Tagged;
+const prompt = () => find('#analytics-prompt');
+const change = () => find<HTMLButtonElement>('.analytics-change');
+const scripts = () => [...document.head.querySelectorAll('script')];
+const commands = () => (tagged.dataLayer ?? []).map((command) => [...(command as unknown[])]);
+const events = () => commands().filter(([kind]) => kind === 'event');
+const click = (selector: string) => find<HTMLButtonElement>(selector).click();
+
+let listeners: Record<string, { listener: () => void; options: unknown }>;
+
+async function start({ choice, light = false }: { choice?: string; light?: boolean } = {}) {
+  if (choice) localStorage.setItem('analytics', choice);
+  document.documentElement.className = light ? 'lite' : '';
+  vi.resetModules();
+  await import('../../../src/client/analytics');
+  listeners.load?.listener();
+}
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  // Only the address of Google's script is checked. Nothing is downloaded.
+  Object.assign((window as unknown as { happyDOM: { settings: object } }).happyDOM.settings, { disableJavaScriptFileLoading: true, handleDisabledFileLoadingAsSuccess: true });
+  localStorage.clear();
+  delete tagged.dataLayer;
+  delete tagged['ga-disable-G-1'];
+  listeners = {};
+  vi.stubGlobal('innerHeight', 800);
+  vi.stubGlobal('addEventListener', (type: string, listener: () => void, options: unknown) => {
+    listeners[type] = { listener, options };
+  });
+  document.head.innerHTML = '';
+  document.body.innerHTML = `
+    <section id="analytics-prompt" data-id="G-1" hidden>
+      <button id="analytics-allow"></button><button id="analytics-decline"></button>
+    </section>
+    <section data-section="work">${'word '.repeat(40)}</section>
+    <section data-section="about">A few words</section>
+    <button class="analytics-change" hidden></button>`;
+  measure('[data-section=work]', { top: 0, width: 100, height: 600 });
+  measure('[data-section=about]', { top: 900, width: 100, height: 600 });
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe('asking', () => {
+  it('waits for the page to load and the first scroll, and contacts nobody', async () => {
+    await start();
+    expect(listeners.load!.options).toEqual({ once: true });
+    expect(prompt().hidden).toBe(true);
+    listeners.scroll!.listener();
+    expect(listeners.scroll!.options).toEqual({ once: true, passive: true });
+    expect(prompt().hidden).toBe(false);
+    expect(change().hidden).toBe(true);
+    vi.advanceTimersByTime(60_000);
+    expect(tagged.dataLayer).toBeUndefined();
+    expect(scripts()).toEqual([]);
+  });
+
+  it('does not happen in the light version', async () => {
+    await start({ light: true });
+    listeners.scroll!.listener();
+    expect(prompt().hidden).toBe(true);
+  });
+
+  it('does not happen when storage is blocked', async () => {
+    vi.stubGlobal('localStorage', { getItem: () => { throw new Error('blocked'); } });
+    await start();
+    expect(listeners.scroll).toBeUndefined();
+  });
+
+  it('does not happen when the browser already refuses for every site', async () => {
+    Object.defineProperty(navigator, 'globalPrivacyControl', { value: true, configurable: true });
+    await start({ choice: 'yes' });
+    delete (navigator as { globalPrivacyControl?: boolean }).globalPrivacyControl;
+    expect(listeners.load).toBeUndefined();
+    expect(scripts()).toEqual([]);
+  });
+
+  it('happens once: a refusal is remembered', async () => {
+    await start();
+    listeners.scroll!.listener();
+    click('#analytics-decline');
+    expect(prompt().hidden).toBe(true);
+    expect(change().hidden).toBe(false);
+    expect(localStorage.getItem('analytics')).toBe('no');
+    expect(scripts()).toEqual([]);
+
+    listeners = {};
+    change().hidden = true;
+    await start();
+    expect(listeners.scroll).toBeUndefined();
+    expect(change().hidden).toBe(false);
+    expect(scripts()).toEqual([]);
+  });
+});
+
+describe('counting', () => {
+  it('starts when the visitor allows it, with everything for ads turned off', async () => {
+    await start();
+    listeners.scroll!.listener();
+    click('#analytics-allow');
+    expect(localStorage.getItem('analytics')).toBe('yes');
+    expect(prompt().hidden).toBe(true);
+    expect(scripts().map(({ src, async }) => [src, async])).toEqual([['https://www.googletagmanager.com/gtag/js?id=G-1', true]]);
+    expect(Array.isArray(tagged.dataLayer![0])).toBe(false);
+    expect(commands()).toEqual([
+      ['consent', 'default', { analytics_storage: 'granted', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' }],
+      ['js', expect.any(Date)],
+      ['config', 'G-1', { allow_google_signals: false, allow_ad_personalization_signals: false }],
+    ]);
+  });
+
+  it('still works when the choice cannot be saved', async () => {
+    await start();
+    vi.stubGlobal('localStorage', { setItem: () => { throw new Error('full'); } });
+    click('#analytics-allow');
+    expect(scripts()).toHaveLength(1);
+  });
+
+  it('tells sections that were read from those that were only seen', async () => {
+    await start({ choice: 'yes' });
+    expect(change().hidden).toBe(false);
+    vi.advanceTimersByTime(1000);
+    expect(events()).toEqual([['event', 'section_view', { content_id: 'work' }]]);
+    // 40 words need five seconds.
+    vi.advanceTimersByTime(3500);
+    expect(events()).toHaveLength(1);
+    vi.advanceTimersByTime(500);
+    expect(events()[1]).toEqual(['event', 'section_read', { content_id: 'work' }]);
+
+    expect(vi.getTimerCount()).toBe(1);
+    measure('[data-section=about]', { top: 0, width: 100, height: 600 });
+    vi.advanceTimersByTime(3000);
+    expect(events().slice(2).map(([, name, about]) => [name, about])).toEqual([
+      ['section_view', { content_id: 'about' }], ['section_read', { content_id: 'about' }],
+    ]);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('pauses while the tab is in the background', async () => {
+    await start({ choice: 'yes' });
+    const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+    vi.advanceTimersByTime(60_000);
+    expect(events()).toEqual([]);
+    hidden.mockReturnValue(false);
+    vi.advanceTimersByTime(1000);
+    expect(events()).toHaveLength(1);
+  });
+
+  it('never happens in the light version', async () => {
+    await start({ choice: 'yes', light: true });
+    vi.advanceTimersByTime(60_000);
+    expect(tagged.dataLayer).toBeUndefined();
+    expect(change().hidden).toBe(false);
+  });
+});
+
+describe('changing the choice', () => {
+  it('stops counting and removes only the cookies from Google', async () => {
+    await start({ choice: 'yes' });
+    for (const cookie of ['_ga=1', '_ga_ABC=2', '_gallery=3', 'my_ga=4']) document.cookie = `${cookie}; path=/`;
+    change().click();
+    expect(prompt().hidden).toBe(false);
+    expect(document.activeElement).toBe(find('#analytics-allow'));
+    click('#analytics-decline');
+    expect(document.activeElement).toBe(change());
+    expect(localStorage.getItem('analytics')).toBe('no');
+    expect(tagged['ga-disable-G-1']).toBe(true);
+    expect(document.cookie.split('; ').sort()).toEqual(['_gallery=3', 'my_ga=4']);
+    vi.advanceTimersByTime(60_000);
+    expect(events()).toEqual([]);
+  });
+
+  it('can allow counting again, without a second download', async () => {
+    await start({ choice: 'yes' });
+    change().click();
+    click('#analytics-decline');
+    change().click();
+    click('#analytics-allow');
+    expect(tagged['ga-disable-G-1']).toBe(false);
+    expect(scripts()).toHaveLength(1);
+    vi.advanceTimersByTime(1000);
+    expect(events()).toHaveLength(1);
+  });
+
+  it('counts once when the visitor allows it twice', async () => {
+    await start({ choice: 'yes' });
+    change().click();
+    click('#analytics-allow');
+    expect(vi.getTimerCount()).toBe(1);
+  });
+});

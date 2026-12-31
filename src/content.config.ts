@@ -15,6 +15,7 @@ export const collections = {
   skills: single('skills', schemas.skillsSchema),
   writing: single('writing', schemas.writingSchema),
   contact: single('contact', schemas.contactSchema),
+  analytics: single('analytics', schemas.analyticsSchema),
   work: defineCollection({ loader: glob({ base: `${base}/work`, pattern: '*.yaml' }), schema: schemas.workSchema }),
   blog: defineCollection({ loader: glob({ base: `${base}/blog`, pattern: ['*.{md,mdx}', '*/index.{md,mdx}'] }), schema: schemas.postSchema }),
 };

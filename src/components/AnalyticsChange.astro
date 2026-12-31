@@ -1,0 +1,15 @@
+---
+/** Opens the analytics prompt again. It is shown once the visitor has made a choice. */
+import { load, measurementId } from '../content/load';
+
+const { change } = await load('analytics');
+---
+
+{(await measurementId()) && <button type="button" class="analytics-change" hidden>{change}</button>}
+
+<style>
+  button { min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
+  /* Its place is kept, so the page does not grow while someone reads. */
+  button[hidden] { display: inline-block; visibility: hidden; }
+  @media print { button { display: none; } }
+</style>

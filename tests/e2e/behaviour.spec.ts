@@ -60,7 +60,8 @@ test('a visitor who saves data gets the light version, without the large files',
   await page.waitForLoadState('networkidle');
   await expect(page.locator('html')).toHaveClass(/lite/);
   await expect(page.locator('#scene')).toBeHidden();
-  expect(requests.filter((url) => /astro_type_script/.test(url))).toHaveLength(1);
+  // The page's own script, and the small one that lets visitors change their analytics choice.
+  expect(requests.filter((url) => /astro_type_script/.test(url))).toHaveLength(2);
   expect(requests.filter((url) => /woff2|hero|arvind\.webp/.test(url))).toEqual([]);
 });
 
@@ -192,7 +193,7 @@ test('if the animation fails to load, visitors get the light version', async ({ 
 });
 
 test('if the page script fails to load, visitors get the light version', async ({ page }) => {
-  const blocked = await block(page, /astro_type_script[^/]*\.js$/);
+  const blocked = await block(page, /\/index\.astro_astro_type_script[^/]*\.js$/);
   await page.goto('./');
   await expect(page.locator('html')).toHaveClass(/lite/);
   expect(blocked()).toBe(1);

@@ -3,6 +3,8 @@ import '@fontsource-variable/archivo/wdth.css';
 import font from '@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2?url';
 import '../styles/tokens.css';
 import '../styles/base.css';
+import AnalyticsChange from '../components/AnalyticsChange.astro';
+import AnalyticsPrompt from '../components/AnalyticsPrompt.astro';
 import Header from '../components/Header.astro';
 import { load } from '../content/load';
 import { toScriptJson } from '../lib/seo/structured-data';
@@ -65,6 +67,12 @@ const image = new URL(withBase(picture ?? 'social.png', base), Astro.site).href;
   <body>
     <a class="skip" href="#content">Skip to the content</a>
     <Header name={site.name} plain={plain} />
+    <AnalyticsPrompt />
     <main id="content"><slot /></main>
+    {plain && <footer><AnalyticsChange /></footer>}
   </body>
 </html>
+
+<style>
+  footer { padding: 0 var(--edge); text-align: center; }
+</style>

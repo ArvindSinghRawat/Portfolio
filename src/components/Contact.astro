@@ -1,5 +1,6 @@
 ---
 import { load } from '../content/load';
+import AnalyticsChange from './AnalyticsChange.astro';
 import Drawing from './Drawing.astro';
 import FitHeading from './FitHeading.astro';
 import VersionSwitch from './VersionSwitch.astro';
@@ -8,7 +9,7 @@ const { profiles } = await load('site');
 const { lines } = await load('contact');
 ---
 
-<section id="contact" class="band drafting" data-tone="light">
+<section id="contact" data-section="contact" class="band drafting" data-tone="light">
   <div class="inner">
     <Drawing id="arrival" name="arrival" label="The request arrives at a building marked 200 OK" />
     <FitHeading level={2} lines={lines} />
@@ -16,7 +17,7 @@ const { lines } = await load('contact');
       {profiles.map(({ label, url }) => <li><a href={url} rel="me">{label}</a></li>)}
       <li><a href="#content">Back to top</a></li>
     </ul>
-    <div><VersionSwitch /></div>
+    <div class="choices"><VersionSwitch /><AnalyticsChange /></div>
   </div>
 </section>
 
@@ -25,6 +26,7 @@ const { lines } = await load('contact');
   .inner { display: grid; grid-template-columns: minmax(0, 1fr); gap: 36px; width: 100%; }
   .inner > :global(#arrival) { justify-self: end; display: block; width: min(300px, 44vw); height: auto; margin-bottom: -8px; }
   ul { display: flex; flex-wrap: wrap; gap: 6px 34px; margin: 0; padding: 0; list-style: none; font-size: 20px; font-weight: 700; }
+  .choices { display: flex; flex-wrap: wrap; gap: 6px 34px; }
   a { display: flex; align-items: center; min-height: 44px; }
   @media (min-width: 821px) {
     .inner > :global(#arrival) { position: absolute; right: 0; bottom: -44px; width: min(200px, 15vw); margin: 0; }

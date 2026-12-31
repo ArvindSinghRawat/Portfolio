@@ -6,7 +6,7 @@ const about = await load('about');
 const photo = (file: string) => withBase(file, import.meta.env.BASE_URL);
 ---
 
-<section id="about" class="band" data-tone="light">
+<section id="about" data-section="about" class="band" data-tone="light">
   <div class="inner">
     <h2 class="name">{about.heading}</h2>
     <div class="intro">

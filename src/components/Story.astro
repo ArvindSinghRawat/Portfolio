@@ -9,7 +9,7 @@ const { introduction, invitation, drawing, steps } = await load('story');
 const [first = '', ...rest] = name.split(' ');
 ---
 
-<section id="story" aria-label="Introduction">
+<section id="story" data-section="introduction" aria-label="Introduction">
   <div class="stage">
     <svg id="scene" class="only-full" role="img" aria-label={drawing}></svg>
     <div class="caption opening">
