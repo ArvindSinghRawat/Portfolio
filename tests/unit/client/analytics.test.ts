@@ -357,3 +357,17 @@ describe('opening a profile', () => {
     expect(opened()).toEqual([['event', 'profile_open', { content_id: 'LinkedIn' }]]);
   });
 });
+
+describe('sharing a post', () => {
+  it('is counted by the place, only while counting is allowed', async () => {
+    document.body.insertAdjacentHTML('beforeend', '<a data-share="LinkedIn"></a><button data-share="Copied link"></button>');
+    const shared = () => events().filter(([, name]) => name === 'post_share').map(([, , about]) => about);
+    await start();
+    click('a[data-share]');
+    expect(tagged.dataLayer).toBeUndefined();
+    click('#analytics-allow');
+    click('a[data-share]');
+    click('button[data-share]');
+    expect(shared()).toEqual([{ content_id: 'work', content_type: 'LinkedIn' }, { content_id: 'work', content_type: 'Copied link' }]);
+  });
+});

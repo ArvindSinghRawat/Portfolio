@@ -3,6 +3,7 @@ import { render, type CollectionEntry } from 'astro:content';
 import { load, loadPosts, minutes, picture } from '../../content/load';
 import Opinion from '../../components/Opinion.astro';
 import PostMeta from '../../components/PostMeta.astro';
+import Share from '../../components/Share.astro';
 import Tags from '../../components/Tags.astro';
 import Base from '../../layouts/Base.astro';
 import { neighbours } from '../../lib/content/posts';
@@ -41,6 +42,7 @@ const link = (id: string) => withBase(`blog/${id}/`, base);
       <Content />
     </div>
     <Opinion post={name} />
+    <Share address={url} title={post.data.title} />
     {(previous || next) && (
       <nav class="more" aria-label="More posts">
         {previous && <a href={link(previous.id)} rel="prev"><span>Previous</span>{previous.data.title}</a>}

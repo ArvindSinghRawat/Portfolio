@@ -2,3 +2,9 @@ title: Writing about trade-offs
 description: Notes on architecture decisions, and what they cost.
 # Posts that are on the way. Remove one from here when its post is published.
 planned: []
+# At the end of every post.
+share:
+  title: Share this post
+  copy: Copy link
+  copied: Link copied.
+  failed: 'Copy this link:'

@@ -59,6 +59,8 @@ export const writingSchema = z.strictObject({
   title: text,
   description: text,
   planned: z.array(z.strictObject({ title: text, summary: text.optional() })),
+  /** The row of links at the end of a post. `failed` is followed by the link. */
+  share: z.strictObject({ title: text, copy: text, copied: text, failed: text }),
 });
 
 export const contactSchema = z.strictObject({ lines: z.array(text).length(2) });

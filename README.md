@@ -61,9 +61,10 @@ Visitors are asked once, when they first scroll. Nothing is sent to Google befor
 | `part_view`, `part_read` | The same as the two above, for one part of a post. A part starts at each `##` heading |
 | `post_like`, `post_dislike` | The visitor answered "Did you like this post?" |
 | `post_dislike_reason` | The visitor chose what was wrong with it |
+| `post_share` | The visitor used a way to share at the end of a post |
 | `profile_open` | The visitor opened LinkedIn or GitHub from the contact section |
 
-Sections that were seen but not read were skimmed. The dimension "Content ID" has the section's name: `introduction`, `work-` and the file name of a case study, `about`, `skills`, `writing`, `contact`, or `post-` and the folder name of a post. "Content type" adds the detail: the number and heading of a part, or the reason. For `profile_open`, "Content ID" has the profile. The rules for seen and read are in `src/lib/analytics/reading.ts`.
+Sections that were seen but not read were skimmed. The dimension "Content ID" has the section's name: `introduction`, `work-` and the file name of a case study, `about`, `skills`, `writing`, `contact`, or `post-` and the folder name of a post. "Content type" adds the detail: the number and heading of a part, the reason, or the way of sharing. For `profile_open`, "Content ID" has the profile. The rules for seen and read are in `src/lib/analytics/reading.ts`.
 
 The question about a post is at its end, and each browser can answer it once. A visitor who has not chosen yet is asked for permission first, and the answer is sent only if they allow it. Visitors who said no, and the light version, do not see the question. Its words and the reasons are in `analytics.yaml`.
 
@@ -76,11 +77,28 @@ In Google Analytics, choose Explore, then a blank exploration. Every report uses
 | Posts | Content ID | Event name | Content ID begins with `post-`, and Event name does not begin with `part_` |
 | Where readers stop | Content ID, Content type | Event name | Event name begins with `part_` |
 | Why not | Content ID, Content type | | Event name is exactly `post_dislike_reason` |
+| Who shares | Content ID, Content type | | Event name is exactly `post_share` |
+| Where from | Session source / medium, Session campaign | Event name | None |
 | What leads to a profile | Landing page | Content ID | Event name is exactly `profile_open` |
 
 Then open Admin, "Data retention", and choose 14 months for event data. With 2 months, explorations cannot look back further than that.
 
 Answer "No thanks" on your own devices, so that your visits do not count.
+
+#### Links that say where a reader came from
+
+Add a note to the end of any link before you share it. Google Analytics reads it without any setup:
+
+| Shared in | Add |
+| --- | --- |
+| A LinkedIn post or profile | `?utm_source=linkedin&utm_medium=social` |
+| A mail from Gmail | `?utm_source=gmail&utm_medium=email` |
+| A résumé | `?utm_source=resume&utm_medium=pdf` |
+| One company or group | Any of these, followed by `&utm_campaign=` and a code, such as `application-1` |
+
+Use lowercase letters, because `LinkedIn` and `linkedin` are counted apart. Never put a person's name or email address in a link, which Google's rules forbid. Keep your own list of what each code stands for. Google Search is recognised without a note.
+
+The links at the end of a post carry their own note, with `share` as the medium, so readers that others bring are counted apart from those you bring. Who shared a post is not known.
 
 #### What to do with a post
 
