@@ -30,8 +30,8 @@ describe('being in view', () => {
 });
 
 describe('seen and read', () => {
-  const view = { name: 'section_view', section: 'a' };
-  const read = { name: 'section_read', section: 'a' };
+  const view = { name: 'view', section: 'a' };
+  const read = { name: 'read', section: 'a' };
 
   it('reports each once, after one second and after the reading time', () => {
     const reading = createReading([{ name: 'a', words: 32 }]);

@@ -2,8 +2,21 @@
 # not a secret. Without it, nothing is counted and visitors are not asked.
 measurementId: G-WQNRH608RR
 question: >-
-  May I count this visit? Google Analytics would set cookies and show me which sections get read.
+  May I count this visit? Google Analytics would set cookies and show me what gets read and liked.
   It is not used for ads.
 allow: Allow
 decline: No thanks
 change: Change your analytics choice
+# Asked at the end of every post.
+opinion:
+  question: Did you like this post?
+  yes: Yes, I liked it
+  no: Not really
+  why: What was wrong with it?
+  # The reports use these words, so an answer that is reworded is counted as a new one.
+  reasons:
+    - Nothing new to me
+    - Hard to follow
+    - Too long
+    - Not what the title promised
+  thanks: Thank you for telling me.

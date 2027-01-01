@@ -27,8 +27,12 @@ export function startGoogle(id: string): void {
   document.head.append(script);
 }
 
-/** The section goes in content_id, which Google Analytics reports as "Content ID" without any setup. */
-export const sendToGoogle = (event: string, section: string): void => gtag('event', event, { content_id: section });
+/**
+ * Google Analytics reports content_id as "Content ID" and content_type as "Content type" without any
+ * setup. The first says what the event is about, such as a post. The second adds a detail.
+ */
+export const sendToGoogle = (event: string, about: string, detail?: string): void =>
+  gtag('event', event, { content_id: about, ...(detail !== undefined && { content_type: detail }) });
 
 /** Stops counting and removes the cookies that Google's script set. */
 export function stopGoogle(id: string): void {

@@ -1,6 +1,7 @@
 ---
 import { render, type CollectionEntry } from 'astro:content';
 import { load, loadPosts, minutes, picture } from '../../content/load';
+import Opinion from '../../components/Opinion.astro';
 import PostMeta from '../../components/PostMeta.astro';
 import Tags from '../../components/Tags.astro';
 import Base from '../../layouts/Base.astro';
@@ -25,16 +26,21 @@ const base = import.meta.env.BASE_URL;
 const home = new URL(base, Astro.site).href;
 const url = new URL(Astro.url.pathname, Astro.site).href;
 const all = withBase('blog/', base);
+const name = `post-${post.id}`;
 const link = (id: string) => withBase(`blog/${id}/`, base);
 ---
 
 <Base title={`${post.data.title} | ${site.name}`} description={post.data.description} type="article" data={postData(site, home, post.data, url)} hidden={post.data.draft} picture={picture(post)} published={post.data.date} plain>
-  <article data-section={`post-${post.id}`}>
-    <p><a class="back" href={all}>All writing</a></p>
-    <h1>{post.data.title}</h1>
-    <PostMeta kind={post.data.kind} date={post.data.date} minutes={minutes(post)} />
-    <Tags tags={post.data.tags} />
-    <Content />
+  <article>
+    {/* Ends with the last line of the post, because a post is read once its end is reached. */}
+    <div class="text" data-section={name}>
+      <p><a class="back" href={all}>All writing</a></p>
+      <h1>{post.data.title}</h1>
+      <PostMeta kind={post.data.kind} date={post.data.date} minutes={minutes(post)} />
+      <Tags tags={post.data.tags} />
+      <Content />
+    </div>
+    <Opinion post={name} />
     {(previous || next) && (
       <nav class="more" aria-label="More posts">
         {previous && <a href={link(previous.id)} rel="prev"><span>Previous</span>{previous.data.title}</a>}
@@ -46,8 +52,8 @@ const link = (id: string) => withBase(`blog/${id}/`, base);
 </Base>
 
 <style is:global>
-  body { background: #fff; }
-  article { display: grid; grid-template-columns: minmax(0, 1fr); gap: 26px; max-width: 716px; margin: auto; padding: 98px 18px 78px; font-size: 19px; line-height: 1.65; }
+  article, article .text { display: grid; grid-template-columns: minmax(0, 1fr); gap: 26px; }
+  article { max-width: 716px; margin: auto; padding: 98px 18px 78px; font-size: 19px; line-height: 1.65; }
   article h1 { font-size: clamp(min(36px, 9.6vw), 6vw, 60px); margin-top: -12px; }
   article .back { display: inline-flex; align-items: center; min-height: 44px; }
   article h2 { margin-top: 18px; font-size: 28px; line-height: 1.15; }

@@ -70,6 +70,14 @@ export const analyticsSchema = z.strictObject({
   allow: text,
   decline: text,
   change: text,
+  /** Asked at the end of every post. */
+  opinion: z.strictObject({
+    question: text, yes: text, no: text, thanks: text,
+    /** Asked when the answer is no. */
+    why: text,
+    /** Each goes to Google Analytics as it is written, which keeps 100 characters. */
+    reasons: z.array(text.max(100)).min(2).max(5),
+  }),
 });
 
 export const postSchema = z.strictObject({
