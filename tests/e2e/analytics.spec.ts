@@ -10,7 +10,7 @@ const events = (page: Page) =>
     ((window as unknown as { dataLayer?: IArguments[] }).dataLayer ?? [])
       .map((command) => [...command])
       .filter(([kind]) => kind === 'event')
-      .map(([, name, about]) => `${name} ${about.content_id}`),
+      .map(([, name, about]) => `${name} ${about.content_id}${about.content_type ? ` ${about.content_type}` : ''}`),
   );
 
 /** Nothing reaches Google from the tests. */
@@ -76,7 +76,57 @@ test('after a yes, reading a section is counted, until the visitor changes their
 test('a post is counted under its own name', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('analytics', 'yes'));
   await visit(page, `blog/${posts[0]!.id}/`);
-  await expect.poll(() => events(page)).toEqual([`section_view post-${posts[0]!.id}`]);
+  const name = `post-${posts[0]!.id}`;
+  await expect.poll(() => events(page)).toEqual(expect.arrayContaining([`section_view ${name}`, `part_view ${name} 1. Opening`]));
+});
+
+test('a post is read at its last line, before the links below it', async ({ page }) => {
+  await page.clock.install();
+  await page.addInitScript(() => localStorage.setItem('analytics', 'yes'));
+  const { id } = posts[0]!;
+  await visit(page, `blog/${id}/`);
+  await expect(page.locator('#opinion')).toBeVisible();
+  await page.locator('article .text > :last-child').evaluate((last) => last.scrollIntoView({ block: 'end' }));
+  await page.clock.runFor(10 * 60_000);
+  const counted = await events(page);
+  expect(counted.filter((event) => event.startsWith('section_'))).toEqual([`section_view post-${id}`, `section_read post-${id}`]);
+  // The visitor jumped to the end, so the middle was never seen.
+  expect(counted.filter((event) => event.startsWith('part_view')).at(-1)).toContain(await page.locator('article h2').last().innerText());
+  expect(counted.some((event) => event.startsWith(`part_view post-${id} 2.`))).toBe(false);
+});
+
+test('a reader can say whether they liked a post, once they allow counting', async ({ page }) => {
+  const { id } = posts[0]!;
+  const { question, no, reasons, thanks } = analytics.opinion;
+  const errors = await visit(page, `blog/${id}/`);
+  await page.waitForLoadState('load');
+  const opinion = page.getByRole('region', { name: question });
+  await page.locator('#opinion').scrollIntoViewIfNeeded();
+  expect(await overflow(page)).toBe(0);
+  const { violations } = await new AxeBuilder({ page }).include('#opinion').analyze();
+  expect(violations).toEqual([]);
+  // The keyboard works even where the prompt is on top of the question.
+  await opinion.getByRole('button', { name: no }).press('Enter');
+  await expect(page.getByText(thanks)).toBeHidden();
+  await page.getByRole('button', { name: analytics.allow, exact: true }).click();
+  await expect(page.getByRole('button', { name: reasons[0]! })).toBeVisible();
+  expect(await overflow(page)).toBe(0);
+  expect((await new AxeBuilder({ page }).include('#opinion').analyze()).violations).toEqual([]);
+  await page.getByRole('button', { name: reasons[0]! }).click();
+  await expect(page.getByText(thanks)).toBeVisible();
+  expect(await events(page)).toEqual(expect.arrayContaining([`post_dislike post-${id}`, `post_dislike_reason post-${id} ${reasons[0]!}`]));
+
+  await page.reload({ waitUntil: 'load' });
+  await expect(page.getByRole('button', { name: analytics.change })).toBeVisible();
+  await expect(page.locator('#opinion')).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test('the question about a post is hidden in the light version', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('light-version', 'on'));
+  await visit(page, `blog/${posts[0]!.id}/`);
+  await page.waitForLoadState('load');
+  await expect(page.locator('#opinion')).toBeHidden();
 });
 
 test('an ad blocker that stops Google does not change the page', async ({ page }) => {

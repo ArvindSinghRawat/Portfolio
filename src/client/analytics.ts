@@ -5,6 +5,8 @@
 import { createReading } from '../lib/analytics/reading';
 import { find, isLight } from './dom';
 import { sendToGoogle, startGoogle, stopGoogle } from './google';
+import { deliver, hideQuestion, onOpinion, showQuestion, type Opinion } from './opinion';
+import { countWords, findParts } from './parts';
 
 export const CHOICE_KEY = 'analytics';
 const TICK_MS = 500;
@@ -13,25 +15,31 @@ const prompt = find('#analytics-prompt');
 const id = prompt.dataset.id!;
 const changes = document.querySelectorAll<HTMLButtonElement>('.analytics-change');
 let timer: ReturnType<typeof setInterval> | undefined;
-/** The button that opened the prompt again, which gets the focus back. */
+/** The button that opened the prompt, which gets the focus back. */
 let opener: HTMLButtonElement | undefined;
+let permitted = false;
+/** What the visitor thinks of the post, while it waits for permission to be counted. */
+let opinion: Opinion | undefined;
 
 function count(): void {
   if (timer !== undefined || isLight()) return;
   startGoogle(id);
   const elements = [...document.querySelectorAll<HTMLElement>('[data-section]')];
-  const reading = createReading(
-    elements.map((element) => ({
-      name: element.dataset.section!,
-      words: element.innerText.split(/\s+/).filter(Boolean).length,
-    })),
+  const sections = createReading(
+    elements.map((element) => ({ name: element.dataset.section!, words: countWords(element.innerText) })),
   );
+  const parts = findParts();
+  const partsReading = createReading(parts);
   timer = setInterval(() => {
     // A tab in the background is not being read.
     if (document.hidden) return;
     const places = elements.map((element) => element.getBoundingClientRect());
-    for (const { name, section } of reading.advance(places, innerHeight, TICK_MS)) sendToGoogle(name, section);
-    if (reading.finished()) clearInterval(timer);
+    for (const { name, section } of sections.advance(places, innerHeight, TICK_MS)) sendToGoogle(`section_${name}`, section);
+    for (const { name, section } of partsReading.advance(parts.map(({ place }) => place()), innerHeight, TICK_MS)) {
+      // Only a post has parts, and the post is the page's only section.
+      sendToGoogle(`part_${name}`, elements[0]!.dataset.section!, section);
+    }
+    if (sections.finished() && partsReading.finished()) clearInterval(timer);
   }, TICK_MS);
 }
 
@@ -45,7 +53,21 @@ function showChange(): void {
   for (const button of changes) button.hidden = false;
 }
 
+function sendOpinion(): void {
+  // Nothing is counted in the light version, which the visitor may have switched to meanwhile.
+  if (opinion === undefined || timer === undefined) return;
+  deliver(opinion, sendToGoogle);
+  opinion = undefined;
+}
+
+function openPrompt(button: HTMLButtonElement): void {
+  opener = button;
+  prompt.hidden = false;
+  find('#analytics-allow').focus();
+}
+
 function choose(allowed: boolean): void {
+  permitted = allowed;
   try {
     localStorage.setItem(CHOICE_KEY, allowed ? 'yes' : 'no');
   } catch {
@@ -55,8 +77,15 @@ function choose(allowed: boolean): void {
   showChange();
   opener?.focus();
   opener = undefined;
-  if (allowed) count();
-  else stopCounting();
+  if (allowed) {
+    count();
+    showQuestion();
+    sendOpinion();
+  } else {
+    stopCounting();
+    hideQuestion();
+    opinion = undefined;
+  }
 }
 
 function start(): void {
@@ -69,9 +98,14 @@ function start(): void {
   }
   if (choice !== null) {
     showChange();
-    if (choice === 'yes') count();
+    permitted = choice === 'yes';
+    if (permitted) {
+      count();
+      showQuestion();
+    }
     return;
   }
+  showQuestion();
   // Wait for the first scroll, so that the prompt does not cover the opening.
   const ask = (): void => {
     if (!isLight()) prompt.hidden = false;
@@ -82,10 +116,22 @@ function start(): void {
 find('#analytics-allow').addEventListener('click', () => choose(true));
 find('#analytics-decline').addEventListener('click', () => choose(false));
 for (const button of changes) {
-  button.addEventListener('click', () => {
-    opener = button;
-    prompt.hidden = false;
-    find('#analytics-allow').focus();
+  button.addEventListener('click', () => openPrompt(button));
+}
+onOpinion((answer, button) => {
+  opinion = answer;
+  if (!permitted) {
+    openPrompt(button);
+    return;
+  }
+  count();
+  sendOpinion();
+});
+
+// Links to the profiles are what the site is meant to lead to.
+for (const link of document.querySelectorAll<HTMLAnchorElement>('a[rel=me]')) {
+  link.addEventListener('click', () => {
+    if (timer !== undefined) sendToGoogle('profile_open', link.innerText);
   });
 }
 

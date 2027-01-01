@@ -57,7 +57,7 @@ const valid = {
     heading: 'Z', title: 'A', portrait: 'B', paragraphs: ['C'], quote: { published: false, text: 'D', source: 'E' }, pathTitle: 'F',
     path: Array(5).fill({ year: 2026, title: 'G', text: 'H' }),
   },
-  analyticsSchema: { measurementId: 'G-AB12', question: 'A', allow: 'B', decline: 'C', change: 'D' },
+  analyticsSchema: { measurementId: 'G-AB12', question: 'A', allow: 'B', decline: 'C', change: 'D', opinion: { question: 'E', yes: 'F', no: 'G', thanks: 'H', why: 'I', reasons: ['J', 'K'] } },
   skillsSchema: {
     title: 'A', groups: [{ label: 'B', items: ['C'] }], recognitionTitle: 'D', recognition: [{ title: 'E', when: 'F' }],
   },
@@ -111,6 +111,9 @@ describe('content rules', () => {
     ['analyticsSchema', { measurementId: 'UA-1234' }, 'measurementId'],
     ['analyticsSchema', { measurementId: 'xG-AB12' }, 'measurementId'],
     ['analyticsSchema', { measurementId: 'G-ab12' }, 'measurementId'],
+    ['analyticsSchema', { opinion: { ...valid.analyticsSchema.opinion, reasons: ['A'] } }, 'opinion.reasons'],
+    ['analyticsSchema', { opinion: { ...valid.analyticsSchema.opinion, reasons: Array(6).fill('A') } }, 'opinion.reasons'],
+    ['analyticsSchema', { opinion: { ...valid.analyticsSchema.opinion, reasons: ['A', 'x'.repeat(101)] } }, 'opinion.reasons.1'],
     ['postSchema', { description: 'x'.repeat(201) }, 'description'],
     ['postSchema', { date: 'soon' }, 'date'],
     ['postSchema', { date: '05/01/2030' }, 'date'],

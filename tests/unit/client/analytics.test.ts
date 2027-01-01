@@ -197,3 +197,163 @@ describe('changing the choice', () => {
     expect(vi.getTimerCount()).toBe(1);
   });
 });
+
+describe('whether a post was liked', () => {
+  const question = () => find('#opinion');
+  const thanks = () => find('.thanks');
+  const answers = () => events().filter(([, name]) => String(name).startsWith('post_'));
+
+  beforeEach(() => {
+    document.body.insertAdjacentHTML('beforeend', `
+      <section id="opinion" data-post="post-a" hidden>
+        <div class="ask"><button data-opinion="post_like"></button><button data-opinion="post_dislike"></button></div>
+        <div class="why" tabindex="-1" hidden><button data-reason>Too long</button><button data-reason>Too hard</button></div>
+        <p class="thanks" tabindex="-1" hidden></p>
+      </section>`);
+  });
+
+  it('is sent once, with thanks', async () => {
+    await start({ choice: 'yes' });
+    expect(question().hidden).toBe(false);
+    expect(answers()).toEqual([]);
+    click('[data-opinion=post_like]');
+    expect(answers()).toEqual([['event', 'post_like', { content_id: 'post-a' }]]);
+    expect(prompt().hidden).toBe(true);
+    expect(find('.ask').hidden).toBe(true);
+    expect(find('.why').hidden).toBe(true);
+    expect(thanks().hidden).toBe(false);
+    expect(document.activeElement).toBe(thanks());
+
+    change().click();
+    click('#analytics-allow');
+    expect(answers()).toHaveLength(1);
+
+    question().hidden = true;
+    await start();
+    expect(question().hidden).toBe(true);
+  });
+
+  it('is followed by the question why, when the answer is no', async () => {
+    await start({ choice: 'yes' });
+    click('[data-opinion=post_dislike]');
+    expect(answers()).toEqual([['event', 'post_dislike', { content_id: 'post-a' }]]);
+    expect(find('.ask').hidden).toBe(true);
+    expect(thanks().hidden).toBe(true);
+    expect(find('.why').hidden).toBe(false);
+    expect(document.activeElement).toBe(find('.why'));
+    click('[data-reason]:last-child');
+    expect(answers().slice(1)).toEqual([['event', 'post_dislike_reason', { content_id: 'post-a', content_type: 'Too hard' }]]);
+    expect(find('.why').hidden).toBe(true);
+    expect(document.activeElement).toBe(thanks());
+  });
+
+  it('is asked again about another post', async () => {
+    localStorage.setItem('opinion-post-b', 'yes');
+    await start({ choice: 'yes' });
+    expect(question().hidden).toBe(false);
+  });
+
+  it('waits for permission, and is sent once that is given', async () => {
+    await start();
+    expect(question().hidden).toBe(false);
+    click('[data-opinion=post_like]');
+    expect(tagged.dataLayer).toBeUndefined();
+    expect(thanks().hidden).toBe(true);
+    expect(prompt().hidden).toBe(false);
+    expect(document.activeElement).toBe(find('#analytics-allow'));
+    click('#analytics-allow');
+    expect(answers()).toEqual([['event', 'post_like', { content_id: 'post-a' }]]);
+    expect(document.activeElement).toBe(thanks());
+  });
+
+  it('is forgotten when permission is refused, and asked again if that changes', async () => {
+    await start();
+    click('[data-opinion=post_like]');
+    click('#analytics-decline');
+    expect(question().hidden).toBe(true);
+    expect(tagged.dataLayer).toBeUndefined();
+    expect(localStorage.getItem('opinion-post-a')).toBeNull();
+    change().click();
+    click('#analytics-allow');
+    expect(question().hidden).toBe(false);
+    expect(answers()).toEqual([]);
+  });
+
+  it('is not asked of a visitor who refused before', async () => {
+    await start({ choice: 'no' });
+    expect(question().hidden).toBe(true);
+  });
+
+  it('is not sent from the light version, and can be sent after leaving it', async () => {
+    await start({ choice: 'yes', light: true });
+    click('[data-opinion=post_like]');
+    expect(tagged.dataLayer).toBeUndefined();
+    expect(thanks().hidden).toBe(true);
+    document.documentElement.className = '';
+    click('[data-opinion=post_like]');
+    expect(answers()).toHaveLength(1);
+  });
+
+  it('is still sent when it cannot be remembered', async () => {
+    await start({ choice: 'yes' });
+    vi.stubGlobal('localStorage', { setItem: () => { throw new Error('full'); } });
+    click('[data-opinion=post_like]');
+    expect(answers()).toHaveLength(1);
+    expect(thanks().hidden).toBe(false);
+  });
+});
+
+describe('the parts of a post', () => {
+  const PARTS = [['p', 0, 600], ['h2', 900, 50], ['p', 950, 600], ['h2', 5000, 50]] as const;
+  const parts = () => events().filter(([, name]) => String(name).startsWith('part_')).map(([, name, about]) => [name, about]);
+
+  it('are counted separately, by number and heading', async () => {
+    document.body.insertAdjacentHTML('beforeend', `<article><div class="text">
+      <p>Words</p><h2>Why</h2><p>${'word '.repeat(39)}<b>Not a part</b></p><h2>${'x'.repeat(120)}</h2></div><p>Links</p></article>`);
+    const elements = document.querySelectorAll('article > .text > *');
+    PARTS.forEach(([, top, height], i) => {
+      elements[i]!.id = `part-${i}`;
+      measure(`#part-${i}`, { top, width: 100, height });
+    });
+    document.querySelector('[data-section=about]')!.remove();
+    find('[data-section=work]').dataset.section = 'post-a';
+    await start({ choice: 'yes' });
+    vi.advanceTimersByTime(6000);
+    expect(parts()).toEqual([
+      ['part_view', { content_id: 'post-a', content_type: '1. Opening' }],
+      ['part_read', { content_id: 'post-a', content_type: '1. Opening' }],
+    ]);
+    // The section is read, but the parts are not.
+    expect(vi.getTimerCount()).toBe(1);
+
+    measure('#part-0', { top: -900, width: 100, height: 600 });
+    measure('#part-1', { top: 0, width: 100, height: 50 });
+    measure('#part-2', { top: 50, width: 100, height: 600 });
+    // The heading and 42 words need 5.375 seconds.
+    vi.advanceTimersByTime(5000);
+    expect(parts().slice(2)).toEqual([['part_view', { content_id: 'post-a', content_type: '2. Why' }]]);
+    vi.advanceTimersByTime(500);
+    expect(parts().slice(3)).toEqual([['part_read', { content_id: 'post-a', content_type: '2. Why' }]]);
+
+    measure('#part-3', { top: 100, width: 100, height: 50 });
+    vi.advanceTimersByTime(3000);
+    expect(parts().at(-1)).toEqual(['part_read', { content_id: 'post-a', content_type: `3. ${'x'.repeat(97)}` }]);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+});
+
+describe('opening a profile', () => {
+  const opened = () => events().filter(([, name]) => name === 'profile_open');
+
+  it('is counted only while counting is allowed', async () => {
+    document.body.insertAdjacentHTML('beforeend', '<a rel="me">LinkedIn</a><a class="other">Top</a>');
+    await start();
+    click('a[rel=me]');
+    expect(tagged.dataLayer).toBeUndefined();
+    click('#analytics-allow');
+    click('a.other');
+    expect(opened()).toEqual([]);
+    click('a[rel=me]');
+    expect(opened()).toEqual([['event', 'profile_open', { content_id: 'LinkedIn' }]]);
+  });
+});

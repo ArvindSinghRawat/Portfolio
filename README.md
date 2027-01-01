@@ -15,7 +15,7 @@ All of the text is in `src/content`. You can edit these files on GitHub without 
 | `skills.yaml` | Skills, certifications and awards |
 | `writing.yaml` | The blog's title, and posts that are planned |
 | `contact.yaml` | The closing line |
-| `analytics.yaml` | The Google Analytics measurement ID, and the words that ask visitors for permission |
+| `analytics.yaml` | The Google Analytics measurement ID, and the words that ask visitors for permission and whether they liked a post |
 | `blog/` | Blog posts, one folder each |
 
 ### Add a post
@@ -58,8 +58,45 @@ Visitors are asked once, when they first scroll. Nothing is sent to Google befor
 | `page_view` | A page was opened |
 | `section_view` | A section was in view for a second |
 | `section_read` | The visitor reached the end of a section, and spent at least half of an ordinary reading time on it |
+| `part_view`, `part_read` | The same as the two above, for one part of a post. A part starts at each `##` heading |
+| `post_like`, `post_dislike` | The visitor answered "Did you like this post?" |
+| `post_dislike_reason` | The visitor chose what was wrong with it |
+| `profile_open` | The visitor opened LinkedIn or GitHub from the contact section |
 
-Sections that were seen but not read were skimmed. The section's name is in the dimension "Content ID": `introduction`, `work-` and the file name of a case study, `about`, `skills`, `writing`, `contact`, or `post-` and the folder name of a post. The rules are in `src/lib/analytics/reading.ts`.
+Sections that were seen but not read were skimmed. The dimension "Content ID" has the section's name: `introduction`, `work-` and the file name of a case study, `about`, `skills`, `writing`, `contact`, or `post-` and the folder name of a post. "Content type" adds the detail: the number and heading of a part, or the reason. For `profile_open`, "Content ID" has the profile. The rules for seen and read are in `src/lib/analytics/reading.ts`.
+
+The question about a post is at its end, and each browser can answer it once. A visitor who has not chosen yet is asked for permission first, and the answer is sent only if they allow it. Visitors who said no, and the light version, do not see the question. Its words and the reasons are in `analytics.yaml`.
+
+#### Reports to make once
+
+In Google Analytics, choose Explore, then a blank exploration. Every report uses the metric "Total users" as its value, which counts people and not events. Make one tab for each:
+
+| Tab | Rows | Columns | Filter |
+| --- | --- | --- | --- |
+| Posts | Content ID | Event name | Content ID begins with `post-`, and Event name does not begin with `part_` |
+| Where readers stop | Content ID, Content type | Event name | Event name begins with `part_` |
+| Why not | Content ID, Content type | | Event name is exactly `post_dislike_reason` |
+| What leads to a profile | Landing page | Content ID | Event name is exactly `profile_open` |
+
+Then open Admin, "Data retention", and choose 14 months for event data. With 2 months, explorations cannot look back further than that.
+
+Answer "No thanks" on your own devices, so that your visits do not count.
+
+#### What to do with a post
+
+In the tab "Posts", `section_view` is the people who started the post and `section_read` is those who finished it. Compare posts with each other, over the same number of days since each was published. These limits are a place to start, not a standard:
+
+| What you see | What it means | What to do |
+| --- | --- | --- |
+| Fewer than 30 people started it | Too early to judge the post. Few people found it | Share it, or try another title |
+| Most leave in part 1 or 2 | The opening does not keep what the title promised | Rewrite the opening or the title |
+| Most leave at the same later part | That part is too long or too hard | Shorten or split that part |
+| People see a part but do not read it | They skim it | Cut it, or move its point to the first sentence |
+| Finished, but more dislikes than likes | The content disappoints | Read "Why not", and fix that |
+| Finished and liked, or it leads to a profile | It works | Write more on that subject |
+| 30 or more started it, few finish it, few like it, and a rewrite did not help | It is not interesting to your readers | Drop it: set `draft: true` |
+
+Few people answer the question, so do not drop a post because of one or two dislikes. The same tables work for the home page: a section that many see and few read is the one to shorten.
 
 ## Run it
 

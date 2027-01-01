@@ -64,7 +64,7 @@ const image = new URL(withBase(picture ?? 'social.png', base), Astro.site).href;
     <meta name="twitter:card" content="summary_large_image" />
     {data ? <script is:inline type="application/ld+json" set:html={toScriptJson(data)} /> : null}
   </head>
-  <body>
+  <body class:list={{ plain }}>
     <a class="skip" href="#content">Skip to the content</a>
     <Header name={site.name} plain={plain} />
     <AnalyticsPrompt />
@@ -74,5 +74,7 @@ const image = new URL(withBase(picture ?? 'social.png', base), Astro.site).href;
 </html>
 
 <style>
+  /* A class, so that it wins over base.css in whatever order the two are loaded. */
+  .plain { background: #fff; }
   footer { padding: 0 var(--edge); text-align: center; }
 </style>

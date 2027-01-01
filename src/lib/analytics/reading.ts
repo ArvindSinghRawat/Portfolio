@@ -12,7 +12,7 @@ export interface Place {
 }
 
 export interface ReadingEvent {
-  readonly name: 'section_view' | 'section_read';
+  readonly name: 'view' | 'read';
   readonly section: string;
 }
 
@@ -57,11 +57,11 @@ export function createReading(sections: readonly Section[]): Reading {
       section.reachedEnd ||= place.bottom <= viewHeight * 1.25;
       if (!section.seen && section.unbroken >= SEEN_MS) {
         section.seen = true;
-        events.push({ name: 'section_view', section: section.name });
+        events.push({ name: 'view', section: section.name });
       }
       if (section.seen && !section.read && section.reachedEnd && section.total >= section.needed) {
         section.read = true;
-        events.push({ name: 'section_read', section: section.name });
+        events.push({ name: 'read', section: section.name });
       }
     });
     return events;
