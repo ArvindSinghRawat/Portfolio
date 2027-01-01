@@ -4,6 +4,8 @@ measurementId: G-WQNRH608RR
 question: >-
   May I count this visit? Google Analytics would set cookies and show me what gets read and liked.
   It is not used for ads.
+# Shown instead on phones, where the prompt is a slim bar.
+shortQuestion: May I count this visit with Google Analytics cookies?
 allow: Allow
 decline: No thanks
 change: Change your analytics choice

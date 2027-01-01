@@ -46,7 +46,7 @@ describe('the home page', () => {
       site.name, ...site.profiles.map((profile) => profile.label),
       story.introduction, story.invitation, ...story.steps.flatMap((step) => [step.title, step.text]),
       ...work.flatMap((item) => [
-        item.title, item.role, item.result.headline, item.result.detail, item.context, item.decision, item.outcome,
+        item.title, item.role, item.result.headline, item.result.detail, item.context, item.decision, item.part, ...(item.outcome ? [item.outcome] : []),
       ]),
       about.heading, about.title, ...about.paragraphs, about.pathTitle,
       ...about.path.flatMap((step) => [String(step.year), step.title, step.text]),
@@ -54,16 +54,22 @@ describe('the home page', () => {
       skills.title, ...skills.groups.flatMap((group) => [group.label, group.items.join(', ')]),
       skills.recognitionTitle, ...skills.recognition.flatMap((item) => [item.title, item.when]),
       writing.title, ...writing.planned.map((post) => post.title), ...published.map((post) => post.title),
-      contact.lines.join(' '),
+      contact.lines.join(' '), contact.note,
     ];
     expect(expected.length).toBeGreaterThan(40);
-    for (const label of ['Context', 'Decision', 'Outcome']) expect(text.split(label).length - 1).toBe(work.length);
+    const labels = [...document.querySelectorAll('.case dt')].map((element) => element.textContent);
+    expect(labels).toEqual(work.flatMap((item) => ['Context', 'Decision', 'My part', ...(item.outcome ? ['Outcome'] : [])]));
     for (const sentence of expected) expect(text).toContain(words(sentence));
   });
 
   it('keeps the case studies in order', () => {
     const headings = [...document.querySelectorAll('.case h2')].map((element) => element.textContent);
     expect(headings).toEqual(work.map((item) => item.title));
+  });
+
+  it('links each case study to its post, once that is published', () => {
+    const links = [...document.querySelectorAll('.case')].map((element) => element.querySelector('a')?.getAttribute('href')?.split('/').at(-2));
+    expect(links).toEqual(work.map(({ post }) => (published.some(({ id }) => id === post) ? post : undefined)));
   });
 
   it('is complete without JavaScript: the light version is already in the page', () => {

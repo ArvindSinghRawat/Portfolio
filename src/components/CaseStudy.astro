@@ -1,5 +1,7 @@
 ---
+import { isPublished } from '../content/load';
 import type { Work } from '../lib/content/schemas';
+import { withBase } from '../lib/site/address';
 import Drawing from './Drawing.astro';
 
 interface Props {
@@ -7,6 +9,7 @@ interface Props {
   flip: boolean;
 }
 const { work, flip } = Astro.props;
+const post = work.post && (await isPublished(work.post)) ? withBase(`blog/${work.post}/`, import.meta.env.BASE_URL) : undefined;
 ---
 
 <section class="band case" data-section={`work-${work.id}`} data-tone={work.tone}>
@@ -19,8 +22,10 @@ const { work, flip } = Astro.props;
       <dl>
         <dt>Context</dt><dd>{work.context}</dd>
         <dt>Decision</dt><dd>{work.decision}</dd>
-        <dt>Outcome</dt><dd>{work.outcome}</dd>
+        <dt>My part</dt><dd>{work.part}</dd>
+        {work.outcome && <><dt>Outcome</dt><dd>{work.outcome}</dd></>}
       </dl>
+      {post && <a class="more" href={post} aria-label={`Read the full story: ${work.title}`}>Read the full story</a>}
     </div>
   </div>
 </section>
@@ -50,6 +55,7 @@ const { work, flip } = Astro.props;
   dl { display: grid; grid-template-columns: auto 1fr; gap: 16px 22px; margin: 8px 0 0; }
   dt { font-weight: 800; }
   dd { margin: 0; }
+  .more { display: flex; align-items: center; justify-self: start; min-height: 44px; font-size: 18px; font-weight: 700; }
   @media (max-width: 820px) {
     .inner { grid-template-columns: 1fr; }
     dl { grid-template-columns: 1fr; gap: 4px; }

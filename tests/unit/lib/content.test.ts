@@ -51,18 +51,18 @@ const valid = {
   storySchema: { introduction: 'A', invitation: 'B', drawing: 'C', steps: Array(4).fill({ title: 'D', text: 'E' }) },
   workSchema: {
     order: 1, title: 'A', result: { headline: 'B', detail: 'C' }, artwork: 'latency', drawing: 'E',
-    tone: 'dark', role: 'F', context: 'G', decision: 'H', outcome: 'I',
+    tone: 'dark', role: 'F', context: 'G', decision: 'H', part: 'J', outcome: 'I', post: 'K',
   },
   aboutSchema: {
     heading: 'Z', title: 'A', portrait: 'B', paragraphs: ['C'], quote: { published: false, text: 'D', source: 'E' }, pathTitle: 'F',
     path: Array(5).fill({ year: 2026, title: 'G', text: 'H' }),
   },
-  analyticsSchema: { measurementId: 'G-AB12', question: 'A', allow: 'B', decline: 'C', change: 'D', opinion: { question: 'E', yes: 'F', no: 'G', thanks: 'H', why: 'I', reasons: ['J', 'K'] } },
+  analyticsSchema: { measurementId: 'G-AB12', question: 'A', shortQuestion: 'L', allow: 'B', decline: 'C', change: 'D', opinion: { question: 'E', yes: 'F', no: 'G', thanks: 'H', why: 'I', reasons: ['J', 'K'] } },
   skillsSchema: {
-    title: 'A', groups: [{ label: 'B', items: ['C'] }], recognitionTitle: 'D', recognition: [{ title: 'E', when: 'F' }],
+    title: 'A', groups: [{ label: 'B', items: ['C'] }], recognitionTitle: 'D', recognition: [{ title: 'E', when: 'F' }, { title: 'G', until: '2027-12' }],
   },
   writingSchema: { title: 'A', description: 'B', planned: [{ title: 'C' }, { title: 'D', summary: 'E' }], share: { title: 'F', copy: 'G', copied: 'H', failed: 'I' } },
-  contactSchema: { lines: ['A', 'B'] },
+  contactSchema: { lines: ['A', 'B'], note: 'C' },
   postSchema: {
     title: 'A', description: 'B', date: new Date('2026-12-27'), kind: 'personal', tags: ['C'], draft: true, picture: 'previews/a.png',
   },
@@ -78,7 +78,7 @@ describe('content rules', () => {
     expect(schemas[name].safeParse(valid[name]).error).toBeUndefined();
     expect(schemas[name].safeParse({ ...valid[name], typo: 1 }).success).toBe(false);
     for (const field of Object.keys(valid[name])) {
-      if (['quote', 'tags', 'draft', 'picture', 'measurementId'].includes(field)) continue;
+      if (['quote', 'tags', 'draft', 'picture', 'measurementId', 'outcome', 'post'].includes(field)) continue;
       expect(complaint(name, { [field]: undefined })).toBe(field);
     }
   });
@@ -106,6 +106,11 @@ describe('content rules', () => {
     ['skillsSchema', { groups: [{ label: 'x', items: [] }] }, 'groups.0.items'],
     ['skillsSchema', { recognition: [] }, 'recognition'],
     ['skillsSchema', { recognition: [{ title: 'x' }] }, 'recognition.0.when'],
+    ['skillsSchema', { recognition: [{ title: 'x', when: 'y', until: '2027-03' }] }, 'recognition.0.when'],
+    ['skillsSchema', { recognition: [{ title: 'x', until: '2027-13' }] }, 'recognition.0.until'],
+    ['skillsSchema', { recognition: [{ title: 'x', until: '2027-00' }] }, 'recognition.0.until'],
+    ['skillsSchema', { recognition: [{ title: 'x', until: '2027-03-01' }] }, 'recognition.0.until'],
+    ['skillsSchema', { recognition: [{ title: 'x', until: '12027-03' }] }, 'recognition.0.until'],
     ['writingSchema', { planned: [{ summary: 'x' }] }, 'planned.0.title'],
     ['contactSchema', { lines: ['one'] }, 'lines'],
     ['analyticsSchema', { measurementId: 'UA-1234' }, 'measurementId'],
@@ -129,6 +134,12 @@ describe('content rules', () => {
     expect(complaint('siteSchema', { description: 'x'.repeat(200) })).toBeUndefined();
     expect(complaint('postSchema', { description: 'x'.repeat(200) })).toBeUndefined();
     for (const tone of ['light', 'dark', 'blue']) expect(complaint('workSchema', { tone })).toBeUndefined();
+  });
+
+  it('explains how to write when a certification ends', () => {
+    const message = (item: object) => schemas.skillsSchema.safeParse({ ...valid.skillsSchema, recognition: [item] }).error?.issues[0]?.message;
+    expect(message({ title: 'x', until: 'March' })).toBe('Write the last valid month as year-month, for example 2027-03');
+    expect(message({ title: 'x' })).toBe('Write either "when" or "until"');
   });
 
   it('explains how to write a date', () => {

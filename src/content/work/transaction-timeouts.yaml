@@ -1,0 +1,19 @@
+order: 2
+title: Timing out transactions that never get an answer
+result:
+  headline: Flink over a scheduler
+  detail: It scales better, at the price of one more platform to run
+role: Technical Architect, 2026, being built now
+artwork: timeout
+drawing: Requests leave on one belt for a dark building, and one comes back on a second belt beside a data store
+tone: light
+# Every case study has these parts. Work that is not finished can leave out the outcome.
+context: >-
+  Online transactions run day and night. If a downstream system never answers, upstream still has
+  to be told that the transaction timed out.
+decision: >-
+  We compared a scheduler with Apache Flink on throughput, scaling, upkeep, late events and double
+  booking. Flink only triggers the timeout, and the database stays the source of truth. A success
+  that arrives too late is reversed by a compensating step.
+part: >-
+  I proposed Flink, and we agreed on it together.

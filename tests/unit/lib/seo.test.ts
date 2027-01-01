@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Post, Site, Skills, Work } from '../../../src/lib/content/schemas';
+import type { Post, Site, Work } from '../../../src/lib/content/schemas';
 import { llmsTxt } from '../../../src/lib/seo/llms';
 import { robotsTxt } from '../../../src/lib/seo/robots';
 import { homeData, postData, toScriptJson } from '../../../src/lib/seo/structured-data';
@@ -9,10 +9,10 @@ const site: Site = {
   topics: ['Java', 'Kafka'],
   profiles: [{ label: 'GitHub', url: 'https://example.com/ada' }, { label: 'LinkedIn', url: 'https://example.com/in' }],
 };
-const work = { title: 'Moved a system', result: { headline: 'Faster', detail: '-' }, context: 'It was slow.', decision: 'We split it.', outcome: 'Now it is fast.' } as Work;
-const skills: Skills = {
-  title: '-', groups: [{ label: 'Cloud', items: ['AWS', 'GCP'] }, { label: 'Data', items: ['Redis'] }],
-  recognitionTitle: '-', recognition: [{ title: 'Prize', when: '2021' }, { title: 'Award', when: '2022' }],
+const work = { title: 'Moved a system', result: { headline: 'Faster', detail: '-' }, context: 'It was slow.', decision: 'We split it.', part: 'I led it.', outcome: 'Now it is fast.' } as Work;
+const skills = {
+  groups: [{ label: 'Cloud', items: ['AWS', 'GCP'] }, { label: 'Data', items: ['Redis'] }],
+  recognition: [{ title: 'Prize', when: '2021' }, { title: 'Award', when: '2022' }],
 };
 const post: Post = { title: 'Queues', description: 'On queues.', date: new Date('2026-12-27'), kind: 'technical', tags: ['Java'], draft: false };
 const home = 'https://example.com/';
@@ -25,7 +25,7 @@ it('robots.txt welcomes every crawler and names the sitemap', () => {
 
 it('llms.txt follows the llmstxt.org layout', () => {
   const text = llmsTxt({
-    site, work: [work, { ...work, title: 'Second' }], skills, home, blog: `${home}blog/`,
+    site, work: [work, { ...work, title: 'Second', outcome: undefined }], skills, home, blog: `${home}blog/`,
     posts: [{ title: 'Queues', description: 'On queues.', url: `${home}blog/queues/` }],
   });
   expect(text).toMatchInlineSnapshot(`
@@ -37,8 +37,8 @@ it('llms.txt follows the llmstxt.org layout', () => {
 
     ## Selected work
 
-    - [Moved a system](https://example.com/#work): Faster. It was slow. We split it. Now it is fast.
-    - [Second](https://example.com/#work): Faster. It was slow. We split it. Now it is fast.
+    - [Moved a system](https://example.com/#work): Faster. It was slow. We split it. I led it. Now it is fast.
+    - [Second](https://example.com/#work): Faster. It was slow. We split it. I led it.
 
     ## Skills
 

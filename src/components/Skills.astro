@@ -1,7 +1,7 @@
 ---
-import { load } from '../content/load';
+import { loadSkills } from '../content/load';
 
-const { title, groups, recognitionTitle, recognition } = await load('skills');
+const { title, groups, recognitionTitle, recognition } = await loadSkills();
 ---
 
 <section class="band" data-section="skills" data-tone="dark">

@@ -10,13 +10,19 @@ All of the text is in `src/content`. You can edit these files on GitHub without 
 | --- | --- |
 | `site.yaml` | Name, role, search description and profile links |
 | `story.yaml` | The opening scene |
-| `work/*.yaml` | Case studies, one file each |
+| `work/*.yaml` | Case studies, one file each. `post` links one to the post that tells its full story |
 | `about.yaml` | Introduction, career path and an optional recommendation |
 | `skills.yaml` | Skills, certifications and awards |
 | `writing.yaml` | The blog's title, and posts that are planned |
-| `contact.yaml` | The closing line |
+| `contact.yaml` | The closing line, and the sentence under it |
 | `analytics.yaml` | The Google Analytics measurement ID, and the words that ask visitors for permission and whether they liked a post |
 | `blog/` | Blog posts, one folder each |
+
+### Renew a certification
+
+In `skills.yaml`, each certification has `until`, the last month it is valid, such as `until: 2027-03`. It leaves the site by itself after that month, because the site is built again on the first of every month. After renewing it, change the month. An award has `when` instead, in any words.
+
+GitHub stops monthly builds after 60 days without a change to the repository, and sends an email first. Any merge also removes what has expired, and "Enable workflow" under Actions starts the monthly builds again.
 
 ### Add a post
 

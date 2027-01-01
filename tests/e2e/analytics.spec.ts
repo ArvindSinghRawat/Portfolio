@@ -45,6 +45,9 @@ test('the prompt does not cover the words of the story', async ({ page }) => {
   await scrollPage(page, (length * 1.15) / 4.35);
   await expect(prompt(page)).toBeVisible();
   const ask = await box(page, '#analytics-prompt');
+  const { width, height } = page.viewportSize()!;
+  // On phones it is a slim bar, so that the headings below the story can be read.
+  if (ask.width === width) expect(ask.height).toBeLessThan(height * 0.15);
   const header = await box(page, 'header');
   expect(ask.y).toBeGreaterThanOrEqual(header.y + header.height);
   for (const part of ['h2', 'p']) {

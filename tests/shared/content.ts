@@ -5,6 +5,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse } from 'yaml';
+import { currentRecognition } from '../../src/lib/content/recognition';
 import { kindsToFilter } from '../../src/lib/content/posts';
 import type { About, Analytics, Contact, Post, Site, Skills, Story, Work, Writing } from '../../src/lib/content/schemas';
 
@@ -15,7 +16,9 @@ const yaml = <T>(file: string): T => parse(read(file)) as T;
 export const site = yaml<Site>('site.yaml');
 export const story = yaml<Story>('story.yaml');
 export const about = yaml<About>('about.yaml');
-export const skills = yaml<Skills>('skills.yaml');
+const allSkills = yaml<Skills>('skills.yaml');
+/** Without the certifications that have expired, as on the site. */
+export const skills = { ...allSkills, recognition: currentRecognition(allSkills.recognition, new Date()) };
 export const writing = yaml<Writing>('writing.yaml');
 export const analytics = yaml<Analytics>('analytics.yaml');
 export const contact = yaml<Contact>('contact.yaml');

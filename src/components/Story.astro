@@ -104,5 +104,8 @@ const [first = '', ...rest] = name.split(' ');
       .caption h2 { font-size: 28px; }
     }
   }
-
+  /* While the analytics prompt is a bar at the bottom (see AnalyticsPrompt.astro), captions sit on top of it. */
+  @media (max-width: 599px), (max-width: 820px) and (orientation: portrait) {
+    html:not(.lite) #analytics-prompt:not([hidden]) ~ main .caption:not(.opening) { top: auto; bottom: 96px; }
+  }
 </style>

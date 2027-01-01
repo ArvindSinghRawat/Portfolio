@@ -35,7 +35,11 @@ export const workSchema = z.strictObject({
   tone: z.enum(['light', 'dark', 'blue']),
   context: text,
   decision: text,
-  outcome: text,
+  part: text,
+  /** Left out while the work is not finished. */
+  outcome: text.optional(),
+  /** The folder of the post that tells the full story. */
+  post: text.optional(),
 });
 
 export const aboutSchema = z.strictObject({
@@ -48,11 +52,20 @@ export const aboutSchema = z.strictObject({
   path: z.array(z.strictObject({ year: z.int().min(2000).max(2100), title: text, text })).length(5),
 });
 
+/** An award has `when`, in any words. A certification has `until`, the last month it is valid. */
+const recognition = z
+  .strictObject({
+    title: text,
+    when: text.optional(),
+    until: z.string().regex(/^20\d\d-(0[1-9]|1[0-2])$/, 'Write the last valid month as year-month, for example 2027-03').optional(),
+  })
+  .refine((item) => (item.when === undefined) !== (item.until === undefined), { path: ['when'], error: 'Write either "when" or "until"' });
+
 export const skillsSchema = z.strictObject({
   title: text,
   groups: z.array(z.strictObject({ label: text, items: z.array(text).min(1) })).min(1),
   recognitionTitle: text,
-  recognition: z.array(z.strictObject({ title: text, when: text })).min(1),
+  recognition: z.array(recognition).min(1),
 });
 
 export const writingSchema = z.strictObject({
@@ -63,12 +76,14 @@ export const writingSchema = z.strictObject({
   share: z.strictObject({ title: text, copy: text, copied: text, failed: text }),
 });
 
-export const contactSchema = z.strictObject({ lines: z.array(text).length(2) });
+export const contactSchema = z.strictObject({ lines: z.array(text).length(2), note: text });
 
 export const analyticsSchema = z.strictObject({
   /** Without one, nothing is counted and visitors are not asked. */
   measurementId: z.string().regex(/^G-[A-Z0-9]+$/, 'Write the measurement ID as in Firebase, for example G-AB12CD34EF').optional(),
   question: text,
+  /** Shown instead on phones. */
+  shortQuestion: text,
   allow: text,
   decline: text,
   change: text,
