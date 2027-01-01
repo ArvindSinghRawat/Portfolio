@@ -2,13 +2,14 @@
 /** Asks before a visit is counted. It stays hidden until src/client/analytics.ts shows it. */
 import { load, measurementId } from '../content/load';
 
-const { question, allow, decline } = await load('analytics');
+const { question, shortQuestion, allow, decline } = await load('analytics');
 const id = await measurementId();
 ---
 
 {id && (
   <section id="analytics-prompt" aria-label="Analytics" data-id={id} hidden>
-    <p>{question}</p>
+    <p class="long">{question}</p>
+    <p class="short">{shortQuestion}</p>
     <div>
       <button type="button" id="analytics-allow">{allow}</button>
       <button type="button" id="analytics-decline">{decline}</button>
@@ -25,13 +26,19 @@ const id = await measurementId();
     display: grid; gap: 12px; max-width: 440px; margin-left: auto; padding: 16px 18px;
     border: 2px solid var(--ink); background: #fff; color: var(--ink); font-size: 15px; line-height: 1.4;
   }
-  section[hidden] { display: none; }
+  section[hidden], .short { display: none; }
   div { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   button { min-height: 44px; padding: 0 12px; border: 2px solid var(--ink); background: #fff; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
   button:hover { background: var(--ink); color: #fff; }
-  /* Here the story's captions are at the bottom, so stay clear of them. */
+  /* A slim bar. Story.astro moves the captions above it. */
   @media (max-width: 820px) and (orientation: portrait), (max-width: 599px) {
-    section { top: 72px; bottom: auto; margin-right: auto; }
+    section {
+      right: 0; bottom: 0; left: 0; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
+      max-width: none; padding: 10px var(--edge); border-width: 2px 0 0; font-size: 14px; line-height: 1.3;
+    }
+    div { grid-template-columns: auto auto; gap: 8px; }
+    .long { display: none; }
+    .short { display: block; }
   }
   @media print { section { display: none; } }
 </style>

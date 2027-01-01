@@ -7,13 +7,18 @@ role: Software Engineer Master, 2025 to 2026
 artwork: latency
 drawing: Columns of different heights with one slow column marked in blue
 tone: dark
-# Every case study has these three parts.
+# Every case study has these parts. Work that is not finished can leave out the outcome.
 context: >-
   Monitoring was minimal, and finding a fault meant reading logs.
 decision: >-
   I brought in metrics and tracing beside those logs, on Grafana Enterprise, with Tempo for
   traces and Mimir for metrics scraped by Prometheus. Logs stayed in ELK, instead of Loki. We
   explored Pyroscope for profiling, but used it little.
+part: >-
+  I proposed it and led the rollout. I explained OpenTelemetry to other teams, nudged, and stayed
+  with it.
 outcome: >-
-  I explained OpenTelemetry to other teams, nudged, and stayed with it. At least five teams,
-  upstream and downstream, added it, so a trace no longer stops at our boundary.
+  At least five teams, upstream and downstream, added OpenTelemetry, so a trace no longer stops at
+  our boundary.
+# The folder of the post that tells the full story.
+post: getting-five-teams-to-adopt-distributed-tracing

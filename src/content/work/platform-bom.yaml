@@ -1,4 +1,4 @@
-order: 2
+order: 3
 title: One shared base for every service
 result:
   headline: One pull request, not 15+
@@ -7,12 +7,16 @@ role: Software Engineer Master, 2025 to 2026
 artwork: platform
 drawing: A stack of layers with a shared layer being lowered on top
 tone: blue
-# Every case study has these three parts.
+# Every case study has these parts. Work that is not finished can leave out the outcome.
 context: >-
   Even a one-line security fix used to be repeated in more than 15 microservices.
 decision: >-
   A shared platform BOM that holds the versions in one place, over each service managing its
   own. Mock servers came alongside, to streamline development.
+part: >-
+  I proposed the BOM, led the work, and demoed it to other teams, which now use it too.
 outcome: >-
-  A vulnerability fix is now one pull request. Version conflicts ended, new services are quicker
-  to set up, and CI/CD pipelines are faster with less manual work.
+  A vulnerability fix is now one pull request. Version conflicts became rare, and a service can
+  override a version that breaks it. New services are quicker to set up.
+# The folder of the post that tells the full story.
+post: fixing-a-vulnerability-once-not-in-every-repository

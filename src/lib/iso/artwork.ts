@@ -112,6 +112,20 @@ const queue = (packets: Finish, shadow: string) => (): Artwork =>
     1.4,
   );
 
+/** Requests leaving for a building that is down, and one that comes back past a data store. */
+const timeout = (): Artwork =>
+  compose(
+    [
+      { kind: 'box', x: 0, y: 0, width: 5, depth: 3.6, height: 2.6, finish: FINISH.failed, roof: true, openings: OPENINGS.reports },
+      { kind: 'box', x: 0.4, y: 3.6, width: 1.5, depth: 9.4, height: 0.4, finish: FINISH.queue, order: 4 },
+      ...[4.2, 6, 7.8, 9.6, 11.4].map((y) => cube(0.7, y, 0.4, FINISH.packet, 0.9)),
+      { kind: 'box', x: 3.1, y: 3.6, width: 1.5, depth: 9.4, height: 0.4, finish: FINISH.queue, order: 6.5 },
+      cube(3.4, 9.6, 0.4, FINISH.shared, 0.9, { order: 14 }),
+      { kind: 'silo', x: 8, y: 6.5, radius: 1.5, height: 2.6, finish: FINISH.clay },
+    ],
+    SHADOW.onPink,
+  );
+
 /** The building where the travelling request arrives. */
 const arrival = (): Artwork =>
   compose(
@@ -129,6 +143,7 @@ const ARTWORK = {
   monolith,
   platform,
   latency,
+  timeout,
   queue: queue(FINISH.paperPacket, SHADOW.onCobalt),
   queueOnVermilion: queue(FINISH.packet, SHADOW.onVermilion),
   arrival,

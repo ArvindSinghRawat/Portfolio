@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { load, loadPosts, loadWork } from '../content/load';
+import { load, loadPosts, loadSkills, loadWork } from '../content/load';
 import { llmsTxt } from '../lib/seo/llms';
 import { withBase } from '../lib/site/address';
 
@@ -10,7 +10,7 @@ export const GET: APIRoute = async ({ site: origin }) => {
     llmsTxt({
       site: await load('site'),
       work: await loadWork(),
-      skills: await load('skills'),
+      skills: await loadSkills(),
       posts,
       home: absolute(''),
       blog: absolute('blog/'),

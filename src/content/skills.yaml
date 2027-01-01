@@ -7,19 +7,21 @@ groups:
   - label: Data
     items: [PostgreSQL, MySQL, Redis, Cassandra]
   - label: Platform
-    items: [Kafka, Docker, Kubernetes, Helm]
+    items: [Kafka, Flink, Docker, Kubernetes, Helm]
   - label: Monitoring
     items: [Grafana, Prometheus, ELK, Jaeger, OpenTelemetry]
 recognitionTitle: Certified and recognised
+# A certification has the last month it is valid, as year-month, and leaves the site after that month.
+# An award has "when" instead, in any words.
 recognition:
   - title: AWS Certified Solutions Architect, Associate
-    when: to Mar 2027
+    until: 2027-03
   - title: Google Cloud Associate Cloud Engineer
-    when: to Nov 2027
+    until: 2027-11
   - title: GitHub Foundations
-    when: to Apr 2027
+    until: 2027-04
   - title: Google Certified Partner Specialist, Gemini Enterprise Agent Development
-    when: to Feb 2027
+    until: 2027-02
   - title: Top Impactor award, HashedIn by Deloitte
     when: 2021, 2022, 2023
   - title: First place, Universal Hackathon, with Camcode

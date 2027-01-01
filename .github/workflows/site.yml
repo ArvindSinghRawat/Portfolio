@@ -5,6 +5,9 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  # On the first of each month, so that certifications that have expired leave the site.
+  schedule:
+    - cron: '15 0 1 * *'
 
 permissions:
   contents: read
