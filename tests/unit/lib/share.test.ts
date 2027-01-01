@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import { SHARE_ICONS } from '../../../src/lib/site/share-icons';
 import { shareLinks, tagged } from '../../../src/lib/site/share';
 
 const POST = 'https://a.example/blog/post/';
@@ -17,4 +18,8 @@ it('gives each place its own link, and keeps the title whole', () => {
   expect([...whatsApp!.searchParams]).toEqual([['text', `Tea & cake? ${tagged(POST, 'whatsapp')}`]]);
   expect(email!.protocol).toBe('mailto:');
   expect([...email!.searchParams]).toEqual([['subject', 'Tea & cake?'], ['body', tagged(POST, 'email')]]);
+});
+
+it('has an icon for every place', () => {
+  for (const { label } of shareLinks(POST, 'A')) expect(SHARE_ICONS[label]?.path, label).toMatch(/^M/);
 });
