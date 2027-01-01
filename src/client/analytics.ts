@@ -135,6 +135,12 @@ for (const link of document.querySelectorAll<HTMLAnchorElement>('a[rel=me]')) {
   });
 }
 
+for (const way of document.querySelectorAll<HTMLElement>('[data-share]')) {
+  way.addEventListener('click', () => {
+    if (timer !== undefined) sendToGoogle('post_share', find('[data-section]').dataset.section!, way.dataset.share);
+  });
+}
+
 // Some browsers can say "do not track me" for every site. That is an answer already.
 const refused = (navigator as { globalPrivacyControl?: boolean }).globalPrivacyControl === true;
 // Everything on the page comes first.

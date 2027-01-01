@@ -1,0 +1,33 @@
+---
+/** Ways to share a post. Each link is tagged, so that the readers it brings can be counted. */
+import { load } from '../content/load';
+import { shareLinks, tagged } from '../lib/site/share';
+
+interface Props {
+  address: string;
+  title: string;
+}
+const { address, title } = Astro.props;
+const { share } = await load('writing');
+---
+
+<section id="share" aria-labelledby="share-title">
+  <p id="share-title">{share.title}</p>
+  {shareLinks(address, title).map(({ label, href }) => (
+    <a href={href} data-share={label} target={href.startsWith('https:') ? '_blank' : undefined} rel="noopener">{label}</a>
+  ))}
+  <button type="button" id="copy-link" data-share="Copied link" data-link={tagged(address, 'copied-link')} data-copied={share.copied} data-failed={share.failed}>{share.copy}</button>
+  <span id="copy-status" role="status"></span>
+</section>
+<script>
+  import '../client/share';
+</script>
+
+<style>
+  section { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 22px; font-size: 17px; line-height: 1.4; }
+  p { font-weight: 700; }
+  a, button { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
+  span { overflow-wrap: anywhere; }
+  :global(.no-js) button { display: none; }
+  @media print { section { display: none; } }
+</style>

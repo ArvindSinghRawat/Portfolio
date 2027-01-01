@@ -61,7 +61,7 @@ const valid = {
   skillsSchema: {
     title: 'A', groups: [{ label: 'B', items: ['C'] }], recognitionTitle: 'D', recognition: [{ title: 'E', when: 'F' }],
   },
-  writingSchema: { title: 'A', description: 'B', planned: [{ title: 'C' }, { title: 'D', summary: 'E' }] },
+  writingSchema: { title: 'A', description: 'B', planned: [{ title: 'C' }, { title: 'D', summary: 'E' }], share: { title: 'F', copy: 'G', copied: 'H', failed: 'I' } },
   contactSchema: { lines: ['A', 'B'] },
   postSchema: {
     title: 'A', description: 'B', date: new Date('2026-12-27'), kind: 'personal', tags: ['C'], draft: true, picture: 'previews/a.png',

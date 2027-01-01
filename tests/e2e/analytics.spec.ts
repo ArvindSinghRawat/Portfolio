@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { analytics, posts } from '../shared/content';
+import { analytics, posts, writing } from '../shared/content';
 import { box, overflow, scrollPage, visit, watchRequests } from './helpers';
 
 const GOOGLE = /googletagmanager|google-analytics/;
@@ -127,6 +127,23 @@ test('the question about a post is hidden in the light version', async ({ page }
   await visit(page, `blog/${posts[0]!.id}/`);
   await page.waitForLoadState('load');
   await expect(page.locator('#opinion')).toBeHidden();
+});
+
+test('a post can be shared, also from the light version', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('light-version', 'on');
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: (text: string) => Object.assign(window, { copied: text }) } });
+  });
+  const errors = await visit(page, `blog/${posts[0]!.id}/`);
+  const share = page.getByRole('region', { name: writing.share.title });
+  await expect(share.getByRole('link')).toHaveCount(3);
+  await share.getByRole('button', { name: writing.share.copy }).click();
+  await expect(share.getByText(writing.share.copied)).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { copied: string }).copied)).toMatch(
+    new RegExp(`/blog/${posts[0]!.id}/\\?utm_source=copied-link&utm_medium=share$`),
+  );
+  expect(await overflow(page)).toBe(0);
+  expect(errors).toEqual([]);
 });
 
 test('an ad blocker that stops Google does not change the page', async ({ page }) => {
