@@ -54,7 +54,7 @@ const valid = {
     tone: 'dark', role: 'F', context: 'G', decision: 'H', part: 'J', outcome: 'I', post: 'K',
   },
   aboutSchema: {
-    heading: 'Z', title: 'A', portrait: 'B', paragraphs: ['C'], quote: { published: false, text: 'D', source: 'E' }, pathTitle: 'F',
+    heading: 'Z', title: 'A', portrait: 'B', paragraphs: ['C'], quote: { published: false, text: 'D', source: 'E', link: { label: 'I', url: 'https://example.com' } }, pathTitle: 'F',
     path: Array(5).fill({ year: 2026, title: 'G', text: 'H' }),
   },
   analyticsSchema: { measurementId: 'G-AB12', question: 'A', shortQuestion: 'L', allow: 'B', decline: 'C', change: 'D', opinion: { question: 'E', yes: 'F', no: 'G', thanks: 'H', why: 'I', reasons: ['J', 'K'] } },
@@ -99,6 +99,7 @@ describe('content rules', () => {
     ['workSchema', { result: {} }, 'result.headline'],
     ['aboutSchema', { paragraphs: [] }, 'paragraphs'],
     ['aboutSchema', { quote: { text: 'x', source: 'y' } }, 'quote.published'],
+    ['aboutSchema', { quote: { published: true, text: 'x', source: 'y', link: { label: 'z', url: 'http://example.com' } } }, 'quote.link.url'],
     ['aboutSchema', { path: [] }, 'path'],
     ['aboutSchema', { path: Array(5).fill({ year: 26, title: 'x', text: 'y' }) }, 'path.0.year'],
     ['aboutSchema', { path: Array(5).fill({ year: 2101, title: 'x', text: 'y' }) }, 'path.0.year'],

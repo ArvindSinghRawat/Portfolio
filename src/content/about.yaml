@@ -10,11 +10,15 @@ paragraphs:
   - >-
     Right now I am exploring large-scale distributed systems, cloud services on AWS and
     Google Cloud, and generative AI applications.
-# To show a recommendation, add its words and source here once the person who wrote it agrees:
-# quote:
-#   published: true
-#   text: The words of the recommendation.
-#   source: Name, how you worked together. LinkedIn, month and year
+# A recommendation. Set published to false to hide it. The link is optional.
+# This file is public, so name the person who wrote it only if they agree.
+quote:
+  published: true
+  text: He has a bright future as an Architect.
+  source: A former manager, July 2023
+  link:
+    label: Read the recommendation on LinkedIn
+    url: https://www.linkedin.com/in/arvind-singh-rawat/details/recommendations/
 pathTitle: Intern to architect in one company
 # The staircase is drawn for five steps.
 path:

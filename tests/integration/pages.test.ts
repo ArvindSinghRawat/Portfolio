@@ -50,7 +50,7 @@ describe('the home page', () => {
       ]),
       about.heading, about.title, ...about.paragraphs, about.pathTitle,
       ...about.path.flatMap((step) => [String(step.year), step.title, step.text]),
-      ...(about.quote?.published ? [about.quote.text, about.quote.source] : []),
+      ...(about.quote?.published ? [about.quote.text, about.quote.source, ...(about.quote.link ? [about.quote.link.label] : [])] : []),
       skills.title, ...skills.groups.flatMap((group) => [group.label, group.items.join(', ')]),
       skills.recognitionTitle, ...skills.recognition.flatMap((item) => [item.title, item.when]),
       writing.title, ...writing.planned.map((post) => post.title), ...published.map((post) => post.title),
