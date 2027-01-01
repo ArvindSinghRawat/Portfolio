@@ -1,7 +1,7 @@
 ---
 /**
  * Asks whether a reader liked the post. It stays hidden until src/client/analytics.ts shows it,
- * because an answer can only be counted in the full version and with the visitor's permission.
+ * because an answer can only be counted with the visitor's permission.
  */
 import { load, measurementId } from '../content/load';
 
@@ -14,7 +14,7 @@ const { opinion } = await load('analytics');
 ---
 
 {(await measurementId()) && (
-  <section id="opinion" class="only-full" aria-labelledby="opinion-question" data-post={post} hidden>
+  <section id="opinion" aria-labelledby="opinion-question" data-post={post} hidden>
     <div class="ask">
       <p id="opinion-question">{opinion.question}</p>
       <button type="button" data-opinion="post_like">{opinion.yes}</button>
