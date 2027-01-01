@@ -22,7 +22,13 @@ const photo = (file: string) => withBase(file, import.meta.env.BASE_URL);
       <div class="words">
         <h3 class="large">{about.title}</h3>
         {about.paragraphs.map((paragraph) => <p>{paragraph}</p>)}
-        {about.quote?.published && <blockquote>&ldquo;{about.quote.text}&rdquo;<cite>{about.quote.source}</cite></blockquote>}
+        {about.quote?.published && (
+          <blockquote>
+            &ldquo;{about.quote.text}&rdquo;
+            <cite>{about.quote.source}</cite>
+            {about.quote.link && <a href={about.quote.link.url}>{about.quote.link.label}</a>}
+          </blockquote>
+        )}
       </div>
     </div>
     <h3 class="large">{about.pathTitle}</h3>
@@ -57,6 +63,7 @@ const photo = (file: string) => withBase(file, import.meta.env.BASE_URL);
     line-height: 1.25;
   }
   cite { display: block; margin-top: 12px; font: 400 15px/1.45 var(--font); }
+  blockquote a { display: inline-flex; align-items: center; min-height: 44px; font: 700 15px/1.45 var(--font); }
   ol {
     display: grid;
     grid-template-columns: repeat(5, 1fr);

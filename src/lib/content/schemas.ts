@@ -47,7 +47,7 @@ export const aboutSchema = z.strictObject({
   title: text,
   portrait: text,
   paragraphs: z.array(text).min(1),
-  quote: z.strictObject({ published: z.boolean(), text, source: text }).optional(),
+  quote: z.strictObject({ published: z.boolean(), text, source: text, link: link.optional() }).optional(),
   pathTitle: text,
   path: z.array(z.strictObject({ year: z.int().min(2000).max(2100), title: text, text })).length(5),
 });
