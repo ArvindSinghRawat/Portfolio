@@ -143,6 +143,8 @@ Every pull request runs all of these. The site is published from `main` only whe
 | `npm run test:mutation` | Mutation tests with Stryker, with a score of at least 90% |
 | `npm run test:e2e` | Layout, behaviour and accessibility in a browser at eight screen sizes, and in Safari's engine at two (Safari's engine runs on GitHub only, unless you run `npx playwright install webkit`) |
 
+`overrides` in `package.json` holds newer versions of packages that Astro and Stryker bring in, where the versions they ask for have known vulnerabilities. Remove an entry once `npm audit` is clean without it.
+
 The tests read their expected text from `src/content`, so rewording the site or adding a post never fails them.
 
 The drawings in `tests/unit/drawings` are the approved ones. After changing a drawing on purpose, look at the new version and run `npm test -- -u`.
