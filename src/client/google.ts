@@ -20,7 +20,7 @@ export function startGoogle(id: string): void {
     ad_personalization: 'denied',
   });
   gtag('js', new Date());
-  gtag('config', id, { allow_google_signals: false, allow_ad_personalization_signals: false });
+  gtag('config', id, { content_group: 'Full version', allow_google_signals: false, allow_ad_personalization_signals: false });
   const script = document.createElement('script');
   script.async = true;
   script.src = `https://www.googletagmanager.com/gtag/js?id=${id}`;
@@ -34,7 +34,7 @@ export function startGoogle(id: string): void {
 export const sendToGoogle = (event: string, about: string, detail?: string): void =>
   gtag('event', event, { content_id: about, ...(detail !== undefined && { content_type: detail }) });
 
-/** Stops counting and removes the cookies that Google's script set. */
+/** Stops counting and removes the cookies, also those from the light version. */
 export function stopGoogle(id: string): void {
   tagged[`ga-disable-${id}`] = true;
   for (const cookie of document.cookie.split('; ')) {

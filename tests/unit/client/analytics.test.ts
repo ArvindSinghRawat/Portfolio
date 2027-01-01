@@ -12,6 +12,11 @@ const commands = () => (tagged.dataLayer ?? []).map((command) => [...(command as
 const events = () => commands().filter(([kind]) => kind === 'event');
 const click = (selector: string) => find<HTMLButtonElement>(selector).click();
 
+/** What the light version sends, without Google's script. */
+let beacon: ReturnType<typeof vi.fn<(address: string) => boolean>>;
+const lightEvents = () =>
+  beacon.mock.calls.map(([address]) => new URL(address).searchParams).map((query) => [query.get('en'), query.get('ep.content_id')]);
+
 let listeners: Record<string, { listener: () => void; options: unknown }>;
 
 async function start({ choice, light = false }: { choice?: string; light?: boolean } = {}) {
@@ -30,6 +35,8 @@ beforeEach(() => {
   delete tagged.dataLayer;
   delete tagged['ga-disable-G-1'];
   listeners = {};
+  beacon = vi.fn(() => true);
+  Object.defineProperty(navigator, 'sendBeacon', { value: beacon, configurable: true });
   vi.stubGlobal('innerHeight', 800);
   vi.stubGlobal('addEventListener', (type: string, listener: () => void, options: unknown) => {
     listeners[type] = { listener, options };
@@ -63,10 +70,15 @@ describe('asking', () => {
     expect(scripts()).toEqual([]);
   });
 
-  it('does not happen in the light version', async () => {
+  it('happens in the light version too, and contacts nobody', async () => {
     await start({ light: true });
     listeners.scroll!.listener();
-    expect(prompt().hidden).toBe(true);
+    expect(prompt().hidden).toBe(false);
+    vi.advanceTimersByTime(60_000);
+    expect(beacon).not.toHaveBeenCalled();
+    click('#analytics-decline');
+    vi.advanceTimersByTime(60_000);
+    expect(beacon).not.toHaveBeenCalled();
   });
 
   it('does not happen when storage is blocked', async () => {
@@ -113,7 +125,7 @@ describe('counting', () => {
     expect(commands()).toEqual([
       ['consent', 'default', { analytics_storage: 'granted', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' }],
       ['js', expect.any(Date)],
-      ['config', 'G-1', { allow_google_signals: false, allow_ad_personalization_signals: false }],
+      ['config', 'G-1', { content_group: 'Full version', allow_google_signals: false, allow_ad_personalization_signals: false }],
     ]);
   });
 
@@ -154,11 +166,28 @@ describe('counting', () => {
     expect(events()).toHaveLength(1);
   });
 
-  it('never happens in the light version', async () => {
+  it('happens in the light version without the script from Google', async () => {
     await start({ choice: 'yes', light: true });
-    vi.advanceTimersByTime(60_000);
+    vi.advanceTimersByTime(5000);
+    expect(lightEvents()).toEqual([['page_view', null], ['section_view', 'work'], ['section_read', 'work']]);
+    expect(beacon.mock.calls[0]![0]).toContain('tid=G-1&');
     expect(tagged.dataLayer).toBeUndefined();
+    expect(scripts()).toEqual([]);
     expect(change().hidden).toBe(false);
+  });
+
+  it.each([true, false])('goes on in the same way when the visitor changes version (light first: %s)', async (light) => {
+    await start({ choice: 'yes', light });
+    document.documentElement.className = light ? '' : 'lite';
+    vi.advanceTimersByTime(1000);
+    change().click();
+    click('#analytics-decline');
+    change().click();
+    click('#analytics-allow');
+    vi.advanceTimersByTime(1000);
+    expect(lightEvents().filter(([name]) => name === 'section_view')).toHaveLength(light ? 2 : 0);
+    expect(events()).toHaveLength(light ? 0 : 2);
+    expect(scripts()).toHaveLength(light ? 0 : 1);
   });
 });
 
@@ -176,6 +205,16 @@ describe('changing the choice', () => {
     expect(document.cookie.split('; ').sort()).toEqual(['_gallery=3', 'my_ga=4']);
     vi.advanceTimersByTime(60_000);
     expect(events()).toEqual([]);
+  });
+
+  it('stops counting the light version, and removes its cookies', async () => {
+    await start({ choice: 'yes', light: true });
+    expect(document.cookie).toMatch(/_ga=.*_ga_light=/);
+    change().click();
+    click('#analytics-decline');
+    expect(document.cookie).not.toMatch(/(^|; )_ga[=_]/);
+    vi.advanceTimersByTime(60_000);
+    expect(beacon).toHaveBeenCalledTimes(1);
   });
 
   it('can allow counting again, without a second download', async () => {
@@ -284,14 +323,11 @@ describe('whether a post was liked', () => {
     expect(question().hidden).toBe(true);
   });
 
-  it('is not sent from the light version, and can be sent after leaving it', async () => {
+  it('can be said in the light version', async () => {
     await start({ choice: 'yes', light: true });
     click('[data-opinion=post_like]');
-    expect(tagged.dataLayer).toBeUndefined();
-    expect(thanks().hidden).toBe(true);
-    document.documentElement.className = '';
-    click('[data-opinion=post_like]');
-    expect(answers()).toHaveLength(1);
+    expect(lightEvents().at(-1)).toEqual(['post_like', 'post-a']);
+    expect(thanks().hidden).toBe(false);
   });
 
   it('is still sent when it cannot be remembered', async () => {

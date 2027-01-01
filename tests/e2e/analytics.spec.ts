@@ -13,6 +13,20 @@ const events = (page: Page) =>
       .map(([, name, about]) => `${name} ${about.content_id}${about.content_type ? ` ${about.content_type}` : ''}`),
   );
 
+/** Opens the light version, and collects what it sends to Google. */
+async function useLightVersion(page: Page): Promise<() => Promise<string[]>> {
+  await page.addInitScript(() => {
+    localStorage.setItem('light-version', 'on');
+    const sent: string[] = [];
+    Object.assign(window, { sent });
+    navigator.sendBeacon = (address) => sent.push(String(address)) > 0;
+  });
+  return async () => {
+    const sent = await page.evaluate(() => (window as unknown as { sent: string[] }).sent);
+    return sent.map((address) => new URL(address).searchParams).map((query) => `${query.get('en')} ${query.get('ep.content_id')}`);
+  };
+}
+
 /** Nothing reaches Google from the tests. */
 test.beforeEach(async ({ page }) => {
   await page.route(GOOGLE, (route) => route.fulfill({ contentType: 'text/javascript', body: '' }));
@@ -125,11 +139,19 @@ test('a reader can say whether they liked a post, once they allow counting', asy
   expect(errors).toEqual([]);
 });
 
-test('the question about a post is hidden in the light version', async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('light-version', 'on'));
-  await visit(page, `blog/${posts[0]!.id}/`);
+test('a reader of the light version can say whether they liked a post', async ({ page }) => {
+  const sent = await useLightVersion(page);
+  const { id } = posts[0]!;
+  const errors = await visit(page, `blog/${id}/`);
   await page.waitForLoadState('load');
-  await expect(page.locator('#opinion')).toBeHidden();
+  const opinion = page.getByRole('region', { name: analytics.opinion.question });
+  await opinion.getByRole('button', { name: analytics.opinion.yes }).press('Enter');
+  expect(await sent()).toEqual([]);
+  await page.getByRole('button', { name: analytics.allow, exact: true }).click();
+  await expect(page.getByText(analytics.opinion.thanks)).toBeVisible();
+  expect(await sent()).toEqual(expect.arrayContaining(['page_view null', `post_like post-${id}`]));
+  expect(await overflow(page)).toBe(0);
+  expect(errors).toEqual([]);
 });
 
 test('a post can be shared, also from the light version', async ({ page }) => {
@@ -159,13 +181,26 @@ test('an ad blocker that stops Google does not change the page', async ({ page }
   await expect(page.locator('html')).not.toHaveClass(/lite/);
 });
 
-test('the light version never asks and never contacts Google', async ({ page }) => {
+test('the light version asks too, and counts without the script from Google', async ({ page }) => {
   const requests = watchRequests(page);
-  await page.addInitScript(() => localStorage.setItem('light-version', 'on'));
-  await visit(page);
+  const sent = await useLightVersion(page);
+  const errors = await visit(page);
   await page.waitForLoadState('load');
-  await scrollPage(page, 500);
-  await page.waitForTimeout(300);
   await expect(prompt(page)).toBeHidden();
+  await scrollPage(page, 200);
+  await expect(prompt(page)).toBeInViewport({ ratio: 1 });
+  expect(await overflow(page)).toBe(0);
+  expect((await new AxeBuilder({ page }).include('#analytics-prompt').analyze()).violations).toEqual([]);
+  expect(await sent()).toEqual([]);
+  expect(await page.context().cookies()).toEqual([]);
+
+  await page.getByRole('button', { name: analytics.allow, exact: true }).click();
+  await scrollPage(page, 1e6);
+  await expect.poll(sent, { timeout: 10_000 }).toEqual(expect.arrayContaining(['page_view null', 'section_view contact', 'section_read contact']));
   expect(requests.filter((url) => GOOGLE.test(url))).toEqual([]);
+
+  await page.getByRole('button', { name: analytics.change }).click();
+  await page.getByRole('button', { name: analytics.decline }).click();
+  expect(await page.context().cookies()).toEqual([]);
+  expect(errors).toEqual([]);
 });

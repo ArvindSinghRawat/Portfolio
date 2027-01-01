@@ -57,7 +57,7 @@ Drafts are never published, but `npm run dev` shows them. This repository is pub
 
 Visits are counted with Google Analytics, through a Firebase project. Put the project's measurement ID in `analytics.yaml` to turn it on, or remove it to turn it off. The ID is public, because every visitor's browser needs it.
 
-Visitors are asked once, when they first scroll. Nothing is sent to Google before they allow it, and a link at the end of each page lets them change their mind. These visits are never counted: those that say no or do not answer, those in the light version (Google's script is larger than that whole page), and those from browsers that send Global Privacy Control.
+Visitors are asked once, when they first scroll. Nothing is sent to Google before they allow it, and a link at the end of each page lets them change their mind. These visits are never counted: those that say no or do not answer, those with JavaScript turned off, and those from browsers that send Global Privacy Control.
 
 | Event | Meaning |
 | --- | --- |
@@ -72,7 +72,9 @@ Visitors are asked once, when they first scroll. Nothing is sent to Google befor
 
 Sections that were seen but not read were skimmed. The dimension "Content ID" has the section's name: `introduction`, `work-` and the file name of a case study, `about`, `skills`, `writing`, `contact`, or `post-` and the folder name of a post. "Content type" adds the detail: the number and heading of a part, the reason, or the way of sharing. For `profile_open`, "Content ID" has the profile. The rules for seen and read are in `src/lib/analytics/reading.ts`.
 
-The question about a post is at its end, and each browser can answer it once. A visitor who has not chosen yet is asked for permission first, and the answer is sent only if they allow it. Visitors who said no, and the light version, do not see the question. Its words and the reasons are in `analytics.yaml`.
+The question about a post is at its end, and each browser can answer it once. A visitor who has not chosen yet is asked for permission first, and the answer is sent only if they allow it. Visitors who said no do not see the question. Its words and the reasons are in `analytics.yaml`.
+
+The light version is counted too, but without Google's script, which is larger than that whole page. `src/client/light-google.ts` sends the same events to the same address in about 1 KB. Google does not document or support this, so it could stop working without notice. The dimension "Content group" tells the versions apart: `Light version` or `Full version`, whichever the page opened in. If `Light version` disappears from the reports, look there first.
 
 #### Reports to make once
 
@@ -85,6 +87,7 @@ In Google Analytics, choose Explore, then a blank exploration. Every report uses
 | Why not | Content ID, Content type | | Event name is exactly `post_dislike_reason` |
 | Who shares | Content ID, Content type | | Event name is exactly `post_share` |
 | Where from | Session source / medium, Session campaign | Event name | None |
+| Light or full | Content group | Event name | None |
 | What leads to a profile | Landing page | Content ID | Event name is exactly `profile_open` |
 
 Then open Admin, "Data retention", and choose 14 months for event data. With 2 months, explorations cannot look back further than that.
